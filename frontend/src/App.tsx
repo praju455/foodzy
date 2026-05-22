@@ -99,7 +99,8 @@ function App() {
           } />
 
           {/* Legacy redirects */}
-          <Route path="/dashboard" element={<Navigate to="/" />} />
+          <Route path="/dashboard" element={<Navigate to="/admin/dashboard" />} />
+          <Route path="/admin" element={<Navigate to="/admin/dashboard" />} />
           <Route path="/admin/login" element={<Navigate to="/login" />} />
         </Routes>
       </Layout>
