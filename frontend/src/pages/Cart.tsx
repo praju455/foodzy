@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCartStore } from '../store/cartStore';
 import { useAuth } from '@clerk/clerk-react';
@@ -6,39 +6,19 @@ import { api } from '../api/axiosInstance';
 import {
   Trash2, CreditCard, Banknote, Wallet, Smartphone,
   MapPin, Navigation, CheckCircle, Loader2, ChevronRight,
-  ShoppingBag, Clock, Shield, X
+  Shield, X, Edit2, Clock, ShoppingBag, Star
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-// UPI app deep links
+// UPI Apps
 const UPI_APPS = [
-  {
-    name: 'PhonePe',
-    color: '#5f259f',
-    icon: '🟣',
-    scheme: 'phonepe://pay',
-  },
-  {
-    name: 'Google Pay',
-    color: '#4285F4',
-    icon: '🔵',
-    scheme: 'tez://upi/pay',
-  },
-  {
-    name: 'Paytm',
-    color: '#00BAF2',
-    icon: '🔷',
-    scheme: 'paytmmp://pay',
-  },
-  {
-    name: 'BHIM',
-    color: '#FF6B35',
-    icon: '🟠',
-    scheme: 'upi://pay',
-  },
+  { name: 'PhonePe', emoji: '🟣', scheme: 'phonepe://pay' },
+  { name: 'Google Pay', emoji: '🔵', scheme: 'tez://upi/pay' },
+  { name: 'Paytm', emoji: '🔷', scheme: 'paytmmp://pay' },
+  { name: 'BHIM UPI', emoji: '🟠', scheme: 'upi://pay' },
 ];
 
-type Step = 'cart' | 'address' | 'payment' | 'upi-apps' | 'success';
+type Modal = 'none' | 'address' | 'payment' | 'upi' | 'success';
 
 export default function Cart() {
   const cartItems = useCartStore(state => state.items);
@@ -49,18 +29,25 @@ export default function Cart() {
   const { isSignedIn } = useAuth();
 
   const navigate = useNavigate();
-  const [step, setStep] = useState<Step>('cart');
   const [address, setAddress] = useState('');
   const [gpsLoading, setGpsLoading] = useState(false);
   const [gpsError, setGpsError] = useState('');
-  const [method, setMethod] = useState('');
+  const [method, setMethod] = useState('UPI');
   const [loading, setLoading] = useState(false);
+  const [modal, setModal] = useState<Modal>('none');
   const [orderId, setOrderId] = useState<number | null>(null);
 
   const subtotal = getCartTotal();
   const deliveryFee = 40;
   const taxes = subtotal * 0.05;
   const total = subtotal + deliveryFee + taxes;
+
+  const paymentMethods = [
+    { id: 'UPI', icon: Smartphone, label: 'UPI', sub: 'PhonePe, GPay, Paytm & more' },
+    { id: 'Card', icon: CreditCard, label: 'Credit / Debit Card', sub: 'Visa, Mastercard, RuPay' },
+    { id: 'Cash', icon: Banknote, label: 'Cash on Delivery', sub: 'Pay when order arrives' },
+    { id: 'Wallet', icon: Wallet, label: 'Digital Wallet', sub: 'Mobikwik, Ola Money & more' },
+  ];
 
   const handleGPS = () => {
     setGpsLoading(true);
@@ -73,16 +60,15 @@ export default function Cart() {
             `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`
           );
           const data = await res.json();
-          const addr = data.display_name || `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
-          setAddress(addr);
+          setAddress(data.display_name || `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`);
         } catch {
-          setAddress('Location detected successfully');
+          setAddress('Location detected');
         } finally {
           setGpsLoading(false);
         }
       },
       () => {
-        setGpsError('Location access denied. Please type your address.');
+        setGpsError('Location access denied. Please enter your address manually.');
         setGpsLoading(false);
       }
     );
@@ -96,16 +82,11 @@ export default function Cart() {
         quantity: i.quantity,
         unit_price: i.price,
       }));
-
-      const { data } = await api.post('/orders', {
-        restaurant_id,
-        items,
-      });
-
+      const { data } = await api.post('/orders', { restaurant_id, items });
       if (data.success) {
         setOrderId(data.data.order_id);
         clearCart();
-        setStep('success');
+        setModal('success');
       } else {
         alert(data.error || 'Order failed');
       }
@@ -118,16 +99,24 @@ export default function Cart() {
   };
 
   const handleUpiDeepLink = (scheme: string) => {
-    const upiId = 'cravebite@upi';
-    const link = `${scheme}?pa=${upiId}&pn=CraveBite&am=${total.toFixed(2)}&cu=INR&tn=CraveBite+Order`;
+    const link = `${scheme}?pa=cravebite@upi&pn=CraveBite&am=${total.toFixed(2)}&cu=INR&tn=CraveBite+Food+Order`;
     window.location.href = link;
-    // After UPI redirect attempt, wait and simulate success (since we can't verify in a mini project)
-    setTimeout(() => {
-      handlePlaceOrder();
-    }, 2500);
+    // After deep link, simulate order placement (since UPI verification needs a real payment gateway)
+    setTimeout(() => handlePlaceOrder(), 2500);
   };
 
-  if (cartItems.length === 0 && step !== 'success') {
+  // When "Place Order" is clicked
+  const onClickPlaceOrder = () => {
+    if (!isSignedIn) { navigate('/login'); return; }
+    if (!address.trim()) {
+      setModal('address');
+    } else {
+      setModal('payment');
+    }
+  };
+
+  // ─── Empty Cart ──────────────────────────────────────────────────────────
+  if (cartItems.length === 0 && modal !== 'success') {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
         <div className="w-40 h-40 mb-8 opacity-20">
@@ -142,365 +131,378 @@ export default function Cart() {
     );
   }
 
-  // ─── SUCCESS SCREEN ────────────────────────────────────────────────────────
-  if (step === 'success') {
-    return (
-      <div className="flex flex-col items-center justify-center py-20 text-center max-w-md mx-auto">
-        <motion.div
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ type: 'spring', stiffness: 200, damping: 15 }}
-          className="w-32 h-32 rounded-full bg-green-500/20 flex items-center justify-center mb-6"
-        >
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ delay: 0.3, type: 'spring', stiffness: 200 }}
-          >
-            <CheckCircle className="w-20 h-20 text-green-400" strokeWidth={1.5} />
-          </motion.div>
-        </motion.div>
-        <motion.h2
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5 }}
-          className="text-3xl font-bold mb-2 text-white"
-        >
-          Order Placed! 🎉
-        </motion.h2>
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.7 }}
-          className="text-gray-400 mb-2"
-        >
-          Your food is being prepared.
-        </motion.p>
-        {orderId && (
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.8 }}
-            className="text-sm text-[#d97706] font-medium mb-8"
-          >
-            Order #{orderId}
-          </motion.p>
-        )}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.9 }}
-          className="glass-card p-4 rounded-2xl flex items-center space-x-3 mb-8 w-full"
-        >
-          <Clock className="w-5 h-5 text-[#d97706] flex-shrink-0" />
-          <div className="text-left">
-            <p className="font-semibold text-sm">Estimated Delivery</p>
-            <p className="text-gray-400 text-sm">30–45 minutes</p>
+  return (
+    <>
+      {/* ─── Original Cart Layout ────────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+        {/* Order Summary */}
+        <div className="lg:col-span-2 space-y-6">
+          <h2 className="text-2xl font-bold">Order Summary</h2>
+          <div className="glass-card p-6 space-y-4">
+            {cartItems.map(item => (
+              <motion.div layout key={item.item_id} className="flex items-center justify-between border-b border-white/5 pb-4 last:border-0 last:pb-0">
+                <div className="flex items-center space-x-4">
+                  <div className="w-16 h-16 rounded-lg overflow-hidden bg-white/10">
+                    {item.image_url && <img src={item.image_url} alt={item.name} className="w-full h-full object-cover" />}
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-lg">{item.name}</h4>
+                    <p className="text-gray-400">₹{Number(item.price).toFixed(2)} x {item.quantity}</p>
+                  </div>
+                </div>
+                <div className="flex items-center space-x-4">
+                  <p className="font-bold text-lg">₹{(parseFloat(item.price) * item.quantity).toFixed(2)}</p>
+                  <button onClick={() => removeFromCart(item.item_id)} className="p-2 text-red-500 hover:bg-red-500/10 rounded-lg transition-colors">
+                    <Trash2 className="w-5 h-5" />
+                  </button>
+                </div>
+              </motion.div>
+            ))}
           </div>
-        </motion.div>
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1.1 }}
-          className="flex gap-3 w-full"
-        >
-          {orderId && (
-            <button
-              onClick={() => navigate(`/track/${orderId}`)}
-              className="flex-1 bg-[#d97706] text-white px-6 py-3 rounded-xl font-bold hover:bg-[#f59e0b] transition-colors"
-            >
-              Track Order
-            </button>
-          )}
-          <button
-            onClick={() => navigate('/restaurants')}
-            className="flex-1 border border-white/20 text-white px-6 py-3 rounded-xl font-medium hover:bg-white/5 transition-colors"
-          >
-            Back to Home
-          </button>
-        </motion.div>
-      </div>
-    );
-  }
 
-  // ─── UPI APPS PICKER ───────────────────────────────────────────────────────
-  if (step === 'upi-apps') {
-    return (
-      <div className="max-w-md mx-auto py-8">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold">Pay with UPI</h2>
-          <button onClick={() => setStep('payment')} className="p-2 rounded-full hover:bg-white/10">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-        <div className="glass-card p-6 mb-4">
-          <p className="text-gray-400 text-sm mb-1">Amount to pay</p>
-          <p className="text-3xl font-bold text-[#d97706]">₹{total.toFixed(2)}</p>
-        </div>
-        <p className="text-gray-400 text-sm mb-4">Select your UPI app</p>
-        <div className="grid grid-cols-2 gap-4 mb-6">
-          {UPI_APPS.map(app => (
-            <motion.button
-              key={app.name}
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.97 }}
-              onClick={() => handleUpiDeepLink(app.scheme)}
-              className="glass-card p-5 rounded-2xl flex flex-col items-center space-y-3 border border-white/10 hover:border-[#d97706]/50 transition-all"
-            >
-              <span className="text-4xl">{app.icon}</span>
-              <span className="font-semibold text-sm">{app.name}</span>
-            </motion.button>
-          ))}
-        </div>
-        <div className="glass-card p-4 rounded-xl border border-white/10">
-          <p className="text-xs text-gray-400 text-center">
-            You will be redirected to your UPI app to complete the payment securely.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  // ─── ADDRESS STEP ──────────────────────────────────────────────────────────
-  if (step === 'address') {
-    return (
-      <div className="max-w-lg mx-auto py-4">
-        {/* Progress */}
-        <div className="flex items-center space-x-2 mb-8">
-          {['cart', 'address', 'payment'].map((s, i) => (
-            <div key={s} className="flex items-center">
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors ${
-                ['cart', 'address', 'payment'].indexOf(step) >= i
-                  ? 'bg-[#d97706] text-white'
-                  : 'bg-white/10 text-gray-400'
-              }`}>
-                {i + 1}
+          {/* Delivery Details preview */}
+          <h2 className="text-2xl font-bold pt-4">Delivery Details</h2>
+          <div className="glass-card p-6">
+            {address ? (
+              <div className="flex items-start justify-between">
+                <div className="flex items-start space-x-3">
+                  <MapPin className="w-5 h-5 text-[#d97706] mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="font-medium text-sm text-[#d97706] mb-1">Delivery Address</p>
+                    <p className="text-sm text-gray-300 leading-relaxed">{address}</p>
+                  </div>
+                </div>
+                <button onClick={() => setModal('address')} className="text-xs text-[#d97706] flex items-center space-x-1 hover:underline flex-shrink-0 ml-4">
+                  <Edit2 className="w-3 h-3" />
+                  <span>Change</span>
+                </button>
               </div>
-              {i < 2 && <div className={`h-0.5 w-12 mx-1 transition-colors ${
-                ['cart', 'address', 'payment'].indexOf(step) > i ? 'bg-[#d97706]' : 'bg-white/10'
-              }`} />}
-            </div>
-          ))}
-          <div className="ml-2 text-sm text-gray-400">Delivery Address</div>
-        </div>
-
-        <h2 className="text-2xl font-bold mb-6">Where should we deliver?</h2>
-
-        {/* GPS Button */}
-        <motion.button
-          whileHover={{ scale: 1.01 }}
-          whileTap={{ scale: 0.99 }}
-          onClick={handleGPS}
-          disabled={gpsLoading}
-          className="w-full glass-card p-4 rounded-2xl flex items-center space-x-4 mb-4 border border-[#d97706]/30 hover:border-[#d97706] transition-all"
-        >
-          <div className="w-10 h-10 rounded-full bg-[#d97706]/20 flex items-center justify-center flex-shrink-0">
-            {gpsLoading ? (
-              <Loader2 className="w-5 h-5 text-[#d97706] animate-spin" />
             ) : (
-              <Navigation className="w-5 h-5 text-[#d97706]" />
+              <button
+                onClick={() => setModal('address')}
+                className="w-full flex items-center space-x-3 text-gray-400 hover:text-[#d97706] transition-colors"
+              >
+                <MapPin className="w-5 h-5" />
+                <span className="text-sm">Add delivery address</span>
+                <ChevronRight className="w-4 h-4 ml-auto" />
+              </button>
             )}
           </div>
-          <div className="text-left">
-            <p className="font-semibold">Use current location</p>
-            <p className="text-sm text-gray-400">Auto-detect via GPS</p>
-          </div>
-          <ChevronRight className="w-5 h-5 text-gray-400 ml-auto" />
-        </motion.button>
-
-        {gpsError && (
-          <p className="text-red-400 text-sm mb-3 px-1">{gpsError}</p>
-        )}
-
-        <div className="relative mb-2">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-white/10" />
-          </div>
-          <div className="relative flex justify-center text-sm">
-            <span className="px-3 text-gray-400" style={{ background: 'var(--bg-primary, #0f0f0f)' }}>or enter manually</span>
-          </div>
         </div>
 
-        <div className="glass-card p-6 rounded-2xl mb-6">
-          <label className="flex items-center space-x-2 text-sm font-medium text-gray-400 mb-3">
-            <MapPin className="w-4 h-4" />
-            <span>Delivery Address</span>
-          </label>
-          <textarea
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            placeholder="House/Flat No., Street, Area, City..."
-            className="w-full bg-white/5 border border-white/10 rounded-xl p-4 text-white placeholder-gray-500 focus:outline-none focus:border-[#d97706] transition-colors resize-none"
-            rows={3}
-          />
-        </div>
+        {/* Payment & Checkout */}
+        <div className="space-y-6">
+          <h2 className="text-2xl font-bold">Payment Method</h2>
+          <div className="glass-card p-6 space-y-3">
+            {paymentMethods.map(pm => {
+              const Icon = pm.icon;
+              return (
+                <button
+                  key={pm.id}
+                  onClick={() => setMethod(pm.id)}
+                  className={`w-full flex items-center space-x-3 p-4 rounded-xl border transition-all ${
+                    method === pm.id
+                      ? 'border-[#d97706] bg-[#d97706]/10 text-[#d97706]'
+                      : 'border-white/10 bg-white/5 text-gray-300 hover:bg-white/10'
+                  }`}
+                >
+                  <Icon className="w-5 h-5" />
+                  <span className="font-medium">{pm.label}</span>
+                </button>
+              );
+            })}
+          </div>
 
-        <button
-          onClick={() => { if (address.trim()) setStep('payment'); else alert('Please enter or detect your address'); }}
-          className="w-full bg-[#d97706] text-white py-4 rounded-xl font-bold text-lg hover:bg-[#f59e0b] transition-colors shadow-[0_5px_20px_rgba(217,119,6,0.4)]"
-        >
-          Continue to Payment →
-        </button>
-      </div>
-    );
-  }
-
-  // ─── PAYMENT STEP ──────────────────────────────────────────────────────────
-  if (step === 'payment') {
-    const paymentMethods = [
-      { id: 'UPI', icon: '📱', label: 'UPI', sub: 'PhonePe, GPay, Paytm & more' },
-      { id: 'Card', icon: '💳', label: 'Credit / Debit Card', sub: 'Visa, Mastercard, RuPay' },
-      { id: 'Cash', icon: '💵', label: 'Cash on Delivery', sub: 'Pay when your order arrives' },
-      { id: 'Wallet', icon: '👛', label: 'Digital Wallet', sub: 'Mobikwik, Ola Money & more' },
-    ];
-
-    return (
-      <div className="max-w-lg mx-auto py-4">
-        {/* Progress */}
-        <div className="flex items-center space-x-2 mb-8">
-          {['cart', 'address', 'payment'].map((s, i) => (
-            <div key={s} className="flex items-center">
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors ${
-                ['cart', 'address', 'payment'].indexOf(step) >= i
-                  ? 'bg-[#d97706] text-white'
-                  : 'bg-white/10 text-gray-400'
-              }`}>
-                {i + 1}
+          <div className="glass-card p-6">
+            <div className="space-y-3 mb-6 pb-6 border-b border-white/10">
+              <div className="flex justify-between text-gray-400">
+                <span>Subtotal</span><span>₹{subtotal.toFixed(2)}</span>
               </div>
-              {i < 2 && <div className={`h-0.5 w-12 mx-1 transition-colors ${
-                ['cart', 'address', 'payment'].indexOf(step) > i ? 'bg-[#d97706]' : 'bg-white/10'
-              }`} />}
+              <div className="flex justify-between text-gray-400">
+                <span>Delivery Fee</span><span>₹{deliveryFee.toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between text-gray-400">
+                <span>Taxes</span><span>₹{taxes.toFixed(2)}</span>
+              </div>
             </div>
-          ))}
-          <div className="ml-2 text-sm text-gray-400">Payment</div>
-        </div>
+            <div className="flex justify-between text-xl font-bold mb-8">
+              <span>Total</span>
+              <span className="text-[#d97706]">₹{total.toFixed(2)}</span>
+            </div>
 
-        <h2 className="text-2xl font-bold mb-2">Choose Payment</h2>
-        <p className="text-sm text-gray-400 mb-6 flex items-center space-x-1">
-          <MapPin className="w-3 h-3" />
-          <span className="truncate">{address.substring(0, 60)}{address.length > 60 ? '...' : ''}</span>
-          <button onClick={() => setStep('address')} className="text-[#d97706] underline text-xs ml-1 flex-shrink-0">Change</button>
-        </p>
-
-        {/* Order Total Card */}
-        <div className="glass-card p-5 rounded-2xl mb-5 border border-white/10">
-          <div className="space-y-2 text-sm mb-4 pb-4 border-b border-white/10">
-            <div className="flex justify-between text-gray-400"><span>Subtotal</span><span>₹{subtotal.toFixed(2)}</span></div>
-            <div className="flex justify-between text-gray-400"><span>Delivery Fee</span><span>₹{deliveryFee.toFixed(2)}</span></div>
-            <div className="flex justify-between text-gray-400"><span>Taxes & Charges</span><span>₹{taxes.toFixed(2)}</span></div>
-          </div>
-          <div className="flex justify-between text-xl font-bold">
-            <span>Total</span>
-            <span className="text-[#d97706]">₹{total.toFixed(2)}</span>
-          </div>
-        </div>
-
-        {/* Payment Options */}
-        <div className="space-y-3 mb-6">
-          {paymentMethods.map(pm => (
-            <motion.button
-              key={pm.id}
-              whileHover={{ scale: 1.01 }}
-              whileTap={{ scale: 0.99 }}
-              onClick={() => setMethod(pm.id)}
-              className={`w-full flex items-center space-x-4 p-4 rounded-2xl border transition-all ${
-                method === pm.id
-                  ? 'border-[#d97706] bg-[#d97706]/10'
-                  : 'border-white/10 bg-white/5 hover:bg-white/10'
-              }`}
+            <button
+              onClick={onClickPlaceOrder}
+              disabled={loading}
+              className="w-full bg-[#d97706] text-white p-4 rounded-xl font-bold text-lg hover:bg-[#f59e0b] transition-colors shadow-[0_5px_20px_rgba(217,119,6,0.4)] disabled:opacity-50 disabled:cursor-not-allowed flex justify-center items-center"
             >
-              <span className="text-2xl">{pm.icon}</span>
-              <div className="text-left flex-1">
-                <p className={`font-semibold ${method === pm.id ? 'text-[#d97706]' : 'text-white'}`}>{pm.label}</p>
-                <p className="text-xs text-gray-400">{pm.sub}</p>
-              </div>
-              <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-                method === pm.id ? 'border-[#d97706]' : 'border-white/20'
-              }`}>
-                {method === pm.id && <div className="w-2.5 h-2.5 rounded-full bg-[#d97706]" />}
-              </div>
-            </motion.button>
-          ))}
+              {loading ? <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin" /> : 'Place Order'}
+            </button>
+          </div>
         </div>
-
-        {/* Security Note */}
-        <div className="flex items-center space-x-2 text-xs text-gray-500 mb-6">
-          <Shield className="w-4 h-4" />
-          <span>Your payment is 100% secure & encrypted</span>
-        </div>
-
-        {/* CTA */}
-        <button
-          disabled={!method || loading}
-          onClick={() => {
-            if (method === 'UPI') setStep('upi-apps');
-            else handlePlaceOrder();
-          }}
-          className="w-full bg-[#d97706] text-white py-4 rounded-xl font-bold text-lg hover:bg-[#f59e0b] transition-colors shadow-[0_5px_20px_rgba(217,119,6,0.4)] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2"
-        >
-          {loading ? (
-            <Loader2 className="w-6 h-6 animate-spin" />
-          ) : (
-            <>
-              <span>Pay ₹{total.toFixed(2)}</span>
-              <ChevronRight className="w-5 h-5" />
-            </>
-          )}
-        </button>
       </div>
-    );
-  }
 
-  // ─── CART STEP (default) ───────────────────────────────────────────────────
-  return (
-    <div className="max-w-2xl mx-auto">
-      <h2 className="text-2xl font-bold mb-6">Your Cart</h2>
+      {/* ─── Modals ───────────────────────────────────────────────────────────── */}
+      <AnimatePresence>
+        {modal !== 'none' && modal !== 'success' && (
+          <motion.div
+            key="backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center"
+            style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}
+            onClick={(e) => { if (e.target === e.currentTarget) setModal('none'); }}
+          >
+            <motion.div
+              key="sheet"
+              initial={{ y: '100%', opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: '100%', opacity: 0 }}
+              transition={{ type: 'spring', damping: 28, stiffness: 300 }}
+              className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 sm:p-8"
+              style={{ background: 'var(--bg-card, #1a1a1a)', maxHeight: '90vh', overflowY: 'auto' }}
+              onClick={e => e.stopPropagation()}
+            >
 
-      <div className="glass-card p-6 space-y-4 mb-6">
-        {cartItems.map(item => (
-          <motion.div layout key={item.item_id} className="flex items-center justify-between border-b border-white/5 pb-4 last:border-0 last:pb-0">
-            <div className="flex items-center space-x-4">
-              <div className="w-16 h-16 rounded-xl overflow-hidden bg-white/10 flex-shrink-0">
-                {item.image_url && <img src={item.image_url} alt={item.name} className="w-full h-full object-cover" />}
-              </div>
-              <div>
-                <h4 className="font-bold">{item.name}</h4>
-                <p className="text-gray-400 text-sm">₹{Number(item.price).toFixed(2)} × {item.quantity}</p>
-              </div>
-            </div>
-            <div className="flex items-center space-x-4">
-              <p className="font-bold">₹{(parseFloat(item.price) * item.quantity).toFixed(2)}</p>
-              <button onClick={() => removeFromCart(item.item_id)} className="p-2 text-red-400 hover:bg-red-500/10 rounded-lg transition-colors">
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
+              {/* ── ADDRESS MODAL ── */}
+              {modal === 'address' && (
+                <>
+                  <div className="flex items-center justify-between mb-6">
+                    <h3 className="text-xl font-bold">Delivery Address</h3>
+                    <button onClick={() => setModal('none')} className="p-2 rounded-full hover:bg-white/10 transition-colors">
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  {/* GPS Button */}
+                  <button
+                    onClick={handleGPS}
+                    disabled={gpsLoading}
+                    className="w-full flex items-center space-x-4 p-4 rounded-2xl border border-[#d97706]/40 hover:border-[#d97706] bg-[#d97706]/5 mb-5 transition-all"
+                  >
+                    <div className="w-10 h-10 rounded-full bg-[#d97706]/20 flex items-center justify-center flex-shrink-0">
+                      {gpsLoading ? <Loader2 className="w-5 h-5 text-[#d97706] animate-spin" /> : <Navigation className="w-5 h-5 text-[#d97706]" />}
+                    </div>
+                    <div className="text-left flex-1">
+                      <p className="font-semibold text-sm">Use current location</p>
+                      <p className="text-xs text-gray-400">Auto-detect via GPS</p>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-gray-400" />
+                  </button>
+
+                  {gpsError && <p className="text-red-400 text-xs mb-3">{gpsError}</p>}
+
+                  <div className="flex items-center space-x-3 mb-4">
+                    <div className="flex-1 h-px bg-white/10" />
+                    <span className="text-xs text-gray-500">or type manually</span>
+                    <div className="flex-1 h-px bg-white/10" />
+                  </div>
+
+                  <label className="block text-xs font-medium text-gray-400 mb-2">Delivery Address</label>
+                  <textarea
+                    value={address}
+                    onChange={e => setAddress(e.target.value)}
+                    placeholder="Flat/House No., Street Name, Area, City..."
+                    rows={3}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl p-4 text-white text-sm placeholder-gray-500 focus:outline-none focus:border-[#d97706] transition-colors resize-none mb-5"
+                  />
+
+                  <button
+                    onClick={() => { if (!address.trim()) return; setModal('payment'); }}
+                    disabled={!address.trim()}
+                    className="w-full bg-[#d97706] text-white py-4 rounded-xl font-bold hover:bg-[#f59e0b] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    Confirm Address
+                  </button>
+                </>
+              )}
+
+              {/* ── PAYMENT MODAL ── */}
+              {modal === 'payment' && (
+                <>
+                  <div className="flex items-center justify-between mb-1">
+                    <h3 className="text-xl font-bold">Choose Payment</h3>
+                    <button onClick={() => setModal('none')} className="p-2 rounded-full hover:bg-white/10 transition-colors">
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  {/* Address pill */}
+                  <button onClick={() => setModal('address')} className="flex items-center space-x-2 text-xs text-gray-400 hover:text-[#d97706] transition-colors mb-5 group">
+                    <MapPin className="w-3 h-3 group-hover:text-[#d97706]" />
+                    <span className="truncate max-w-xs">{address}</span>
+                    <Edit2 className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </button>
+
+                  {/* Bill summary */}
+                  <div className="rounded-2xl p-4 mb-5 border border-white/10 space-y-2 text-sm" style={{ background: 'rgba(255,255,255,0.03)' }}>
+                    <div className="flex justify-between text-gray-400"><span>Subtotal</span><span>₹{subtotal.toFixed(2)}</span></div>
+                    <div className="flex justify-between text-gray-400"><span>Delivery Fee</span><span>₹{deliveryFee.toFixed(2)}</span></div>
+                    <div className="flex justify-between text-gray-400"><span>Taxes</span><span>₹{taxes.toFixed(2)}</span></div>
+                    <div className="flex justify-between font-bold text-base pt-2 border-t border-white/10">
+                      <span>Total</span>
+                      <span className="text-[#d97706]">₹{total.toFixed(2)}</span>
+                    </div>
+                  </div>
+
+                  {/* Payment options */}
+                  <div className="space-y-3 mb-5">
+                    {paymentMethods.map(pm => {
+                      const Icon = pm.icon;
+                      return (
+                        <button
+                          key={pm.id}
+                          onClick={() => setMethod(pm.id)}
+                          className={`w-full flex items-center space-x-4 p-4 rounded-2xl border transition-all ${
+                            method === pm.id
+                              ? 'border-[#d97706] bg-[#d97706]/10'
+                              : 'border-white/10 hover:bg-white/5'
+                          }`}
+                        >
+                          <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${method === pm.id ? 'bg-[#d97706]/20' : 'bg-white/10'}`}>
+                            <Icon className={`w-5 h-5 ${method === pm.id ? 'text-[#d97706]' : 'text-gray-400'}`} />
+                          </div>
+                          <div className="text-left flex-1">
+                            <p className={`font-semibold text-sm ${method === pm.id ? 'text-[#d97706]' : 'text-white'}`}>{pm.label}</p>
+                            <p className="text-xs text-gray-400">{pm.sub}</p>
+                          </div>
+                          <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${method === pm.id ? 'border-[#d97706]' : 'border-white/20'}`}>
+                            {method === pm.id && <div className="w-2.5 h-2.5 rounded-full bg-[#d97706]" />}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Security */}
+                  <div className="flex items-center justify-center space-x-2 text-xs text-gray-500 mb-5">
+                    <Shield className="w-3.5 h-3.5" />
+                    <span>100% Secure & Encrypted Payment</span>
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      if (method === 'UPI') { setModal('upi'); return; }
+                      handlePlaceOrder();
+                    }}
+                    disabled={loading}
+                    className="w-full bg-[#d97706] text-white py-4 rounded-xl font-bold hover:bg-[#f59e0b] transition-colors shadow-[0_5px_20px_rgba(217,119,6,0.4)] disabled:opacity-50 flex items-center justify-center space-x-2"
+                  >
+                    {loading ? (
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : (
+                      <span>Pay ₹{total.toFixed(2)}</span>
+                    )}
+                  </button>
+                </>
+              )}
+
+              {/* ── UPI APPS MODAL ── */}
+              {modal === 'upi' && (
+                <>
+                  <div className="flex items-center justify-between mb-6">
+                    <h3 className="text-xl font-bold">Pay with UPI</h3>
+                    <button onClick={() => setModal('payment')} className="p-2 rounded-full hover:bg-white/10 transition-colors">
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <div className="rounded-2xl p-4 mb-6 text-center border border-white/10" style={{ background: 'rgba(255,255,255,0.03)' }}>
+                    <p className="text-sm text-gray-400 mb-1">Amount to pay</p>
+                    <p className="text-3xl font-bold text-[#d97706]">₹{total.toFixed(2)}</p>
+                  </div>
+
+                  <p className="text-sm text-gray-400 mb-4">Select your preferred UPI app</p>
+                  <div className="grid grid-cols-2 gap-3 mb-6">
+                    {UPI_APPS.map(app => (
+                      <motion.button
+                        key={app.name}
+                        whileHover={{ scale: 1.03 }}
+                        whileTap={{ scale: 0.96 }}
+                        onClick={() => handleUpiDeepLink(app.scheme)}
+                        className="p-5 rounded-2xl flex flex-col items-center space-y-2 border border-white/10 hover:border-[#d97706]/60 hover:bg-[#d97706]/5 transition-all"
+                      >
+                        <span className="text-4xl">{app.emoji}</span>
+                        <span className="font-semibold text-sm">{app.name}</span>
+                      </motion.button>
+                    ))}
+                  </div>
+                  <p className="text-xs text-center text-gray-500">You'll be redirected to your UPI app to complete payment securely.</p>
+                </>
+              )}
+
+            </motion.div>
           </motion.div>
-        ))}
-      </div>
+        )}
+      </AnimatePresence>
 
-      {/* Price Summary */}
-      <div className="glass-card p-6 rounded-2xl mb-6">
-        <div className="space-y-2 text-sm mb-4 pb-4 border-b border-white/10">
-          <div className="flex justify-between text-gray-400"><span>Subtotal</span><span>₹{subtotal.toFixed(2)}</span></div>
-          <div className="flex justify-between text-gray-400"><span>Delivery Fee</span><span>₹{deliveryFee.toFixed(2)}</span></div>
-          <div className="flex justify-between text-gray-400"><span>Taxes</span><span>₹{taxes.toFixed(2)}</span></div>
-        </div>
-        <div className="flex justify-between text-xl font-bold mb-6">
-          <span>Total</span>
-          <span className="text-[#d97706]">₹{total.toFixed(2)}</span>
-        </div>
+      {/* ─── SUCCESS OVERLAY ──────────────────────────────────────────────────── */}
+      <AnimatePresence>
+        {modal === 'success' && (
+          <motion.div
+            key="success"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            style={{ background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(8px)' }}
+          >
+            <motion.div
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: 'spring', stiffness: 200, damping: 20 }}
+              className="w-full max-w-sm rounded-3xl p-8 text-center"
+              style={{ background: 'var(--bg-card, #1a1a1a)' }}
+            >
+              {/* Tick Animation */}
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ delay: 0.2, type: 'spring', stiffness: 200, damping: 15 }}
+                className="w-28 h-28 rounded-full bg-green-500/20 flex items-center justify-center mx-auto mb-6"
+              >
+                <CheckCircle className="w-16 h-16 text-green-400" strokeWidth={1.5} />
+              </motion.div>
 
-        <button
-          onClick={() => {
-            if (!isSignedIn) { navigate('/login'); return; }
-            setStep('address');
-          }}
-          className="w-full bg-[#d97706] text-white py-4 rounded-xl font-bold text-lg hover:bg-[#f59e0b] transition-colors shadow-[0_5px_20px_rgba(217,119,6,0.4)] flex items-center justify-center space-x-2"
-        >
-          <span>Proceed to Checkout</span>
-          <ChevronRight className="w-5 h-5" />
-        </button>
-      </div>
-    </div>
+              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>
+                <h3 className="text-2xl font-bold mb-2">Order Placed! 🎉</h3>
+                <p className="text-gray-400 text-sm mb-1">Your food is being prepared.</p>
+                {orderId && <p className="text-xs text-[#d97706] font-medium mb-4">Order #{orderId}</p>}
+              </motion.div>
+
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.7 }}
+                className="rounded-2xl p-4 mb-6 flex items-center space-x-3 border border-white/10"
+                style={{ background: 'rgba(255,255,255,0.03)' }}
+              >
+                <Clock className="w-5 h-5 text-[#d97706] flex-shrink-0" />
+                <div className="text-left">
+                  <p className="font-semibold text-sm">Estimated Delivery</p>
+                  <p className="text-gray-400 text-xs">30–45 minutes</p>
+                </div>
+              </motion.div>
+
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.9 }}
+                className="flex gap-3"
+              >
+                {orderId && (
+                  <button onClick={() => navigate(`/track/${orderId}`)} className="flex-1 bg-[#d97706] text-white py-3 rounded-xl font-bold text-sm hover:bg-[#f59e0b] transition-colors">
+                    Track Order
+                  </button>
+                )}
+                <button onClick={() => navigate('/restaurants')} className="flex-1 border border-white/20 text-white py-3 rounded-xl font-medium text-sm hover:bg-white/5 transition-colors">
+                  Continue
+                </button>
+              </motion.div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }
