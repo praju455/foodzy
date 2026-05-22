@@ -35,7 +35,8 @@ import { pool } from './config/db';
 app.get('/api/migrate', async (req, res) => {
   try {
     await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS clerk_user_id VARCHAR(255) UNIQUE`);
-    res.json({ success: true, message: 'Database migrated: added clerk_user_id column.' });
+    await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN DEFAULT FALSE`);
+    res.json({ success: true, message: 'Database migrated: added clerk_user_id and is_admin columns.' });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
   }
