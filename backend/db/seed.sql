@@ -60,7 +60,7 @@ INSERT INTO menu_items (restaurant_id, name, description, price, category, is_ve
 INSERT INTO menu_items (restaurant_id, name, description, price, category, is_veg, image_url) VALUES
 (2, 'Margherita Pizza', 'Classic cheese and tomato', 249.00, 'Mains', TRUE, 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=500&q=80'),
 (2, 'Pepperoni Pizza', 'Loaded with pepperoni', 399.00, 'Mains', FALSE, 'https://images.unsplash.com/photo-1628840042765-356cda07504e?w=500&q=80'),
-(2, 'Garlic Breadsticks', 'Freshly baked garlic bread', 129.00, 'Starters', TRUE, 'https://images.unsplash.com/photo-1573140247632-f8fd74997d5c?w=500&q=80'),
+(2, 'Garlic Breadsticks', 'Freshly baked garlic bread', 129.00, 'Starters', TRUE, 'https://images.unsplash.com/photo-1619531040576-68f780072bba?w=500&q=80'),
 (2, 'Stuffed Garlic Bread', 'Garlic bread stuffed with cheese and jalapenos', 169.00, 'Starters', TRUE, 'https://images.unsplash.com/photo-1619531040576-68f780072bba?w=500&q=80'),
 (2, 'Choco Lava Cake', 'Gooey chocolate cake', 109.00, 'Desserts', TRUE, 'https://images.unsplash.com/photo-1624353365286-3f8d62daad51?w=500&q=80'),
 (2, 'Pasta Italiano White', 'Penne pasta in white sauce', 189.00, 'Mains', TRUE, 'https://images.unsplash.com/photo-1621996311239-50ebae68d2f5?w=500&q=80'),
@@ -204,7 +204,7 @@ INSERT INTO menu_items (restaurant_id, name, description, price, category, is_ve
 INSERT INTO menu_items (restaurant_id, name, description, price, category, is_veg, image_url) VALUES
 (10,'Margherita Pizza','Classic tomato and cheese',249.00,'Mains',TRUE,'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=500&q=80'),
 (10,'Chicken Supreme','Loaded chicken pizza',399.00,'Mains',FALSE,'https://images.unsplash.com/photo-1628840042765-356cda07504e?w=500&q=80'),
-(10,'Garlic Bread','Toasted garlic bread',129.00,'Starters',TRUE,'https://images.unsplash.com/photo-1573140247632-f8fd74997d5c?w=500&q=80'),
+(10,'Garlic Bread','Toasted garlic bread',129.00,'Starters',TRUE,'https://images.unsplash.com/photo-1619531040576-68f780072bba?w=500&q=80'),
 (10,'Pepsi','Chilled pepsi',60.00,'Drinks',TRUE,'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=500&q=80'),
 (10,'Choco Lava Cake','Gooey chocolate cake',109.00,'Desserts',TRUE,'https://images.unsplash.com/photo-1624353365286-3f8d62daad51?w=500&q=80');
 

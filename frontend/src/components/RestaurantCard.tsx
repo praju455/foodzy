@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Star, Clock, Heart } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -7,6 +7,7 @@ import { addFavourite, getFavourites, removeFavourite } from '../api/favourite.a
 
 export default function RestaurantCard({ restaurant }) {
   const { isSignedIn } = useAuth();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: favourites = [] } = useQuery({
     queryKey: ['favourites'],
@@ -31,7 +32,10 @@ export default function RestaurantCard({ restaurant }) {
       whileHover={{ y: -5, scale: 1.02 }}
       transition={{ type: "spring", stiffness: 300 }}
     >
-      <Link to={`/restaurant/${restaurant.restaurant_id}`} className="block h-full">
+      <div 
+        onClick={() => navigate(`/restaurant/${restaurant.restaurant_id}`)} 
+        className="block h-full cursor-pointer"
+      >
         <div className="glass-card h-full overflow-hidden group">
           <div className="relative h-48 overflow-hidden">
             <img 
@@ -81,7 +85,7 @@ export default function RestaurantCard({ restaurant }) {
             </div>
           </div>
         </div>
-      </Link>
+      </div>
     </motion.div>
   );
 }
