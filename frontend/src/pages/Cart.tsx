@@ -124,7 +124,7 @@ export default function Cart() {
           <ShoppingBag className="w-full h-full" strokeWidth={0.8} />
         </div>
         <h2 className="text-3xl font-bold mb-4">Your cart is empty</h2>
-        <p className="text-gray-400 mb-8">Looks like you haven't added anything yet.</p>
+        <p className="text-theme-secondary mb-8">Looks like you haven't added anything yet.</p>
         <button onClick={() => navigate('/restaurants')} className="bg-[#d97706] text-white px-8 py-3 rounded-xl font-bold hover:bg-[#f59e0b] transition-colors">
           Explore Restaurants
         </button>
@@ -149,7 +149,7 @@ export default function Cart() {
                   </div>
                   <div>
                     <h4 className="font-bold text-lg">{item.name}</h4>
-                    <p className="text-gray-400">₹{Number(item.price).toFixed(2)} x {item.quantity}</p>
+                    <p className="text-theme-secondary">₹{Number(item.price).toFixed(2)} x {item.quantity}</p>
                   </div>
                 </div>
                 <div className="flex items-center space-x-4">
@@ -171,7 +171,7 @@ export default function Cart() {
                   <MapPin className="w-5 h-5 text-[#d97706] mt-0.5 flex-shrink-0" />
                   <div>
                     <p className="font-medium text-sm text-[#d97706] mb-1">Delivery Address</p>
-                    <p className="text-sm text-gray-300 leading-relaxed">{address}</p>
+                    <p className="text-sm text-theme-secondary leading-relaxed">{address}</p>
                   </div>
                 </div>
                 <button onClick={() => setModal('address')} className="text-xs text-[#d97706] flex items-center space-x-1 hover:underline flex-shrink-0 ml-4">
@@ -182,7 +182,7 @@ export default function Cart() {
             ) : (
               <button
                 onClick={() => setModal('address')}
-                className="w-full flex items-center space-x-3 text-gray-400 hover:text-[#d97706] transition-colors"
+                className="w-full flex items-center space-x-3 text-theme-secondary hover:text-[#d97706] transition-colors"
               >
                 <MapPin className="w-5 h-5" />
                 <span className="text-sm">Add delivery address</span>
@@ -205,7 +205,7 @@ export default function Cart() {
                   className={`w-full flex items-center space-x-3 p-4 rounded-xl border transition-all ${
                     method === pm.id
                       ? 'border-[#d97706] bg-[#d97706]/10 text-[#d97706]'
-                      : 'border-white/10 bg-white/5 text-gray-300 hover:bg-white/10'
+                      : 'border-theme bg-theme-card text-theme-secondary hover:border-[#d97706]/50'
                   }`}
                 >
                   <Icon className="w-5 h-5" />
@@ -217,13 +217,13 @@ export default function Cart() {
 
           <div className="glass-card p-6">
             <div className="space-y-3 mb-6 pb-6 border-b border-white/10">
-              <div className="flex justify-between text-gray-400">
+              <div className="flex justify-between text-theme-secondary">
                 <span>Subtotal</span><span>₹{subtotal.toFixed(2)}</span>
               </div>
-              <div className="flex justify-between text-gray-400">
+              <div className="flex justify-between text-theme-secondary">
                 <span>Delivery Fee</span><span>₹{deliveryFee.toFixed(2)}</span>
               </div>
-              <div className="flex justify-between text-gray-400">
+              <div className="flex justify-between text-theme-secondary">
                 <span>Taxes</span><span>₹{taxes.toFixed(2)}</span>
               </div>
             </div>
@@ -271,7 +271,7 @@ export default function Cart() {
                 <>
                   <div className="flex items-center justify-between mb-6">
                     <h3 className="text-xl font-bold">Delivery Address</h3>
-                    <button onClick={() => setModal('none')} className="p-2 rounded-full hover:bg-white/10 transition-colors">
+                    <button onClick={() => setModal('none')} className="p-2 rounded-full hover:border-[#d97706]/50 transition-colors">
                       <X className="w-5 h-5" />
                     </button>
                   </div>
@@ -287,26 +287,26 @@ export default function Cart() {
                     </div>
                     <div className="text-left flex-1">
                       <p className="font-semibold text-sm">Use current location</p>
-                      <p className="text-xs text-gray-400">Auto-detect via GPS</p>
+                      <p className="text-xs text-theme-secondary">Auto-detect via GPS</p>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-gray-400" />
+                    <ChevronRight className="w-4 h-4 text-theme-secondary" />
                   </button>
 
                   {gpsError && <p className="text-red-400 text-xs mb-3">{gpsError}</p>}
 
                   <div className="flex items-center space-x-3 mb-4">
                     <div className="flex-1 h-px bg-white/10" />
-                    <span className="text-xs text-gray-500">or type manually</span>
+                    <span className="text-xs text-theme-muted">or type manually</span>
                     <div className="flex-1 h-px bg-white/10" />
                   </div>
 
-                  <label className="block text-xs font-medium text-gray-400 mb-2">Delivery Address</label>
+                  <label className="block text-xs font-medium text-theme-secondary mb-2">Delivery Address</label>
                   <textarea
                     value={address}
                     onChange={e => setAddress(e.target.value)}
                     placeholder="Flat/House No., Street Name, Area, City..."
                     rows={3}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl p-4 text-white text-sm placeholder-gray-500 focus:outline-none focus:border-[#d97706] transition-colors resize-none mb-5"
+                    className="w-full theme-input rounded-xl p-4 text-sm focus:outline-none focus:border-[#d97706] transition-colors resize-none mb-5"
                   />
 
                   <button
@@ -324,13 +324,13 @@ export default function Cart() {
                 <>
                   <div className="flex items-center justify-between mb-1">
                     <h3 className="text-xl font-bold">Choose Payment</h3>
-                    <button onClick={() => setModal('none')} className="p-2 rounded-full hover:bg-white/10 transition-colors">
+                    <button onClick={() => setModal('none')} className="p-2 rounded-full hover:border-[#d97706]/50 transition-colors">
                       <X className="w-5 h-5" />
                     </button>
                   </div>
 
                   {/* Address pill */}
-                  <button onClick={() => setModal('address')} className="flex items-center space-x-2 text-xs text-gray-400 hover:text-[#d97706] transition-colors mb-5 group">
+                  <button onClick={() => setModal('address')} className="flex items-center space-x-2 text-xs text-theme-secondary hover:text-[#d97706] transition-colors mb-5 group">
                     <MapPin className="w-3 h-3 group-hover:text-[#d97706]" />
                     <span className="truncate max-w-xs">{address}</span>
                     <Edit2 className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -338,9 +338,9 @@ export default function Cart() {
 
                   {/* Bill summary */}
                   <div className="rounded-2xl p-4 mb-5 border border-white/10 space-y-2 text-sm" style={{ background: 'rgba(255,255,255,0.03)' }}>
-                    <div className="flex justify-between text-gray-400"><span>Subtotal</span><span>₹{subtotal.toFixed(2)}</span></div>
-                    <div className="flex justify-between text-gray-400"><span>Delivery Fee</span><span>₹{deliveryFee.toFixed(2)}</span></div>
-                    <div className="flex justify-between text-gray-400"><span>Taxes</span><span>₹{taxes.toFixed(2)}</span></div>
+                    <div className="flex justify-between text-theme-secondary"><span>Subtotal</span><span>₹{subtotal.toFixed(2)}</span></div>
+                    <div className="flex justify-between text-theme-secondary"><span>Delivery Fee</span><span>₹{deliveryFee.toFixed(2)}</span></div>
+                    <div className="flex justify-between text-theme-secondary"><span>Taxes</span><span>₹{taxes.toFixed(2)}</span></div>
                     <div className="flex justify-between font-bold text-base pt-2 border-t border-white/10">
                       <span>Total</span>
                       <span className="text-[#d97706]">₹{total.toFixed(2)}</span>
@@ -362,11 +362,11 @@ export default function Cart() {
                           }`}
                         >
                           <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${method === pm.id ? 'bg-[#d97706]/20' : 'bg-white/10'}`}>
-                            <Icon className={`w-5 h-5 ${method === pm.id ? 'text-[#d97706]' : 'text-gray-400'}`} />
+                            <Icon className={`w-5 h-5 ${method === pm.id ? 'text-[#d97706]' : 'text-theme-secondary'}`} />
                           </div>
                           <div className="text-left flex-1">
-                            <p className={`font-semibold text-sm ${method === pm.id ? 'text-[#d97706]' : 'text-white'}`}>{pm.label}</p>
-                            <p className="text-xs text-gray-400">{pm.sub}</p>
+                            <p className={`font-semibold text-sm ${method === pm.id ? 'text-[#d97706]' : 'text-theme-primary'}`}>{pm.label}</p>
+                            <p className="text-xs text-theme-secondary">{pm.sub}</p>
                           </div>
                           <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${method === pm.id ? 'border-[#d97706]' : 'border-white/20'}`}>
                             {method === pm.id && <div className="w-2.5 h-2.5 rounded-full bg-[#d97706]" />}
@@ -377,7 +377,7 @@ export default function Cart() {
                   </div>
 
                   {/* Security */}
-                  <div className="flex items-center justify-center space-x-2 text-xs text-gray-500 mb-5">
+                  <div className="flex items-center justify-center space-x-2 text-xs text-theme-muted mb-5">
                     <Shield className="w-3.5 h-3.5" />
                     <span>100% Secure & Encrypted Payment</span>
                   </div>
@@ -404,17 +404,17 @@ export default function Cart() {
                 <>
                   <div className="flex items-center justify-between mb-6">
                     <h3 className="text-xl font-bold">Pay with UPI</h3>
-                    <button onClick={() => setModal('payment')} className="p-2 rounded-full hover:bg-white/10 transition-colors">
+                    <button onClick={() => setModal('payment')} className="p-2 rounded-full hover:border-[#d97706]/50 transition-colors">
                       <X className="w-5 h-5" />
                     </button>
                   </div>
 
                   <div className="rounded-2xl p-4 mb-6 text-center border border-white/10" style={{ background: 'rgba(255,255,255,0.03)' }}>
-                    <p className="text-sm text-gray-400 mb-1">Amount to pay</p>
+                    <p className="text-sm text-theme-secondary mb-1">Amount to pay</p>
                     <p className="text-3xl font-bold text-[#d97706]">₹{total.toFixed(2)}</p>
                   </div>
 
-                  <p className="text-sm text-gray-400 mb-4">Select your preferred UPI app</p>
+                  <p className="text-sm text-theme-secondary mb-4">Select your preferred UPI app</p>
                   <div className="grid grid-cols-2 gap-3 mb-6">
                     {UPI_APPS.map(app => (
                       <motion.button
@@ -429,7 +429,7 @@ export default function Cart() {
                       </motion.button>
                     ))}
                   </div>
-                  <p className="text-xs text-center text-gray-500">You'll be redirected to your UPI app to complete payment securely.</p>
+                  <p className="text-xs text-center text-theme-muted">You'll be redirected to your UPI app to complete payment securely.</p>
                 </>
               )}
 
@@ -467,7 +467,7 @@ export default function Cart() {
 
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>
                 <h3 className="text-2xl font-bold mb-2">Order Placed! 🎉</h3>
-                <p className="text-gray-400 text-sm mb-1">Your food is being prepared.</p>
+                <p className="text-theme-secondary text-sm mb-1">Your food is being prepared.</p>
                 {orderId && <p className="text-xs text-[#d97706] font-medium mb-4">Order #{orderId}</p>}
               </motion.div>
 
@@ -481,7 +481,7 @@ export default function Cart() {
                 <Clock className="w-5 h-5 text-[#d97706] flex-shrink-0" />
                 <div className="text-left">
                   <p className="font-semibold text-sm">Estimated Delivery</p>
-                  <p className="text-gray-400 text-xs">30–45 minutes</p>
+                  <p className="text-theme-secondary text-xs">30–45 minutes</p>
                 </div>
               </motion.div>
 
