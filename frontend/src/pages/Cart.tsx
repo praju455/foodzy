@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useCartStore } from '../store/cartStore';
 import { useAuth } from '@clerk/clerk-react';
 import { api } from '../api/axiosInstance';
+import { getAddresses } from '../api/address.api';
 import {
   Trash2, CreditCard, Banknote, Wallet, Smartphone,
   MapPin, Navigation, CheckCircle, Loader2, ChevronRight,
-  Shield, X, Edit2, Clock, ShoppingBag, Star
+  Shield, X, Edit2, Clock, ShoppingBag, Home, Briefcase
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -36,6 +38,11 @@ export default function Cart() {
   const [loading, setLoading] = useState(false);
   const [modal, setModal] = useState<Modal>('none');
   const [orderId, setOrderId] = useState<number | null>(null);
+  const { data: savedAddresses = [] } = useQuery({
+    queryKey: ['addresses'],
+    queryFn: getAddresses,
+    enabled: Boolean(isSignedIn),
+  });
 
   const subtotal = getCartTotal();
   const deliveryFee = 40;
@@ -104,6 +111,12 @@ export default function Cart() {
     window.location.href = link;
     // After deep link, simulate order placement (since UPI verification needs a real payment gateway)
     setTimeout(() => handlePlaceOrder(), 2500);
+  };
+
+  const labelIcon = (label: string) => {
+    if (label === 'Home') return <Home className="w-4 h-4" />;
+    if (label === 'Work') return <Briefcase className="w-4 h-4" />;
+    return <MapPin className="w-4 h-4" />;
   };
 
   // When "Place Order" is clicked
@@ -293,6 +306,34 @@ export default function Cart() {
                   </button>
 
                   {gpsError && <p className="text-red-400 text-xs mb-3">{gpsError}</p>}
+
+                  {savedAddresses.length > 0 && (
+                    <div className="mb-5">
+                      <p className="text-xs font-medium text-theme-secondary mb-2">Saved addresses</p>
+                      <div className="flex gap-2 flex-wrap">
+                        {savedAddresses.map(addr => (
+                          <button
+                            key={addr.address_id}
+                            onClick={() => setAddress(addr.address_line)}
+                            className="flex items-center gap-2 px-3 py-2 rounded-xl border text-sm transition-all"
+                            style={{
+                              borderColor: address === addr.address_line ? 'var(--accent)' : 'var(--border-color)',
+                              background: address === addr.address_line ? 'rgba(217,119,6,0.12)' : 'var(--bg-card)',
+                              color: address === addr.address_line ? 'var(--accent)' : 'var(--text-secondary)',
+                            }}
+                          >
+                            {labelIcon(addr.label)}
+                            <span>{addr.label}</span>
+                            {addr.is_default && (
+                              <span className="text-xs px-1.5 rounded" style={{ background: 'rgba(217,119,6,0.18)', color: 'var(--accent)' }}>
+                                Default
+                              </span>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   <div className="flex items-center space-x-3 mb-4">
                     <div className="flex-1 h-px bg-white/10" />

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { adminApi } from '../api/axiosInstance';
 import { useAdminStore } from '../store/adminStore';
 import { useNavigate } from 'react-router-dom';
@@ -7,7 +7,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer,
   PieChart, Pie, Cell
 } from 'recharts';
-import { TrendingUp, Users, ShoppingBag, Bike, LayoutDashboard, ClipboardList, RefreshCw, LogOut } from 'lucide-react';
+import { TrendingUp, Users, ShoppingBag, Bike, LayoutDashboard, ClipboardList, RefreshCw, LogOut, Store, Star } from 'lucide-react';
 import { getDashboardStats } from '../api/admin.api';
 
 const COLORS = ['#d97706', '#f59e0b', '#fb923c', '#FF8042', '#8884d8', '#fbbf24'];
@@ -16,6 +16,8 @@ const TABS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'users', label: 'Users', icon: Users },
   { id: 'orders', label: 'All Orders', icon: ClipboardList },
+  { id: 'restaurants', label: 'Restaurants', icon: Store },
+  { id: 'agents', label: 'Agents', icon: Bike },
 ];
 
 /* ─── KPI Card ─── */
@@ -332,6 +334,277 @@ function AllOrdersTab() {
   );
 }
 
+/* ─── Restaurants Tab ─── */
+function RestaurantsTab() {
+  const [selectedRestaurant, setSelectedRestaurant] = useState<any | null>(null);
+  const [newItem, setNewItem] = useState({
+    name: '',
+    price: '',
+    category: 'Recommended',
+    description: '',
+    is_veg: true,
+  });
+  const { data = [], isLoading, refetch, isFetching } = useQuery({
+    queryKey: ['adminRestaurants'],
+    queryFn: async () => {
+      const res = await adminApi.get('/admin/restaurants');
+      return res.data.data;
+    },
+    refetchInterval: 20000,
+  });
+  const { data: menuItems = [], refetch: refetchMenu } = useQuery({
+    queryKey: ['adminRestaurantMenu', selectedRestaurant?.restaurant_id],
+    queryFn: async () => {
+      const res = await adminApi.get(`/admin/restaurants/${selectedRestaurant.restaurant_id}/menu`);
+      return res.data.data;
+    },
+    enabled: Boolean(selectedRestaurant?.restaurant_id),
+  });
+
+  const toggleMutation = useMutation({
+    mutationFn: (id: number) => adminApi.patch(`/admin/restaurants/${id}/toggle`),
+    onSuccess: () => refetch(),
+  });
+  const toggleMenuMutation = useMutation({
+    mutationFn: (id: number) => adminApi.patch(`/admin/menu-items/${id}/toggle`),
+    onSuccess: () => refetchMenu(),
+  });
+  const updateMenuMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: Record<string, any> }) => adminApi.patch(`/admin/menu-items/${id}`, data),
+    onSuccess: () => refetchMenu(),
+  });
+  const createMenuMutation = useMutation({
+    mutationFn: () => adminApi.post(`/admin/restaurants/${selectedRestaurant.restaurant_id}/menu`, {
+      ...newItem,
+      price: Number(newItem.price),
+    }),
+    onSuccess: () => {
+      setNewItem({ name: '', price: '', category: 'Recommended', description: '', is_veg: true });
+      refetchMenu();
+    },
+  });
+  const updateMutation = useMutation({
+    mutationFn: ({ id, delivery_time_mins }: { id: number; delivery_time_mins: number }) =>
+      adminApi.patch(`/admin/restaurants/${id}`, { delivery_time_mins }),
+    onSuccess: () => refetch(),
+  });
+
+  if (isLoading) return <div className="text-center py-20 animate-pulse" style={{ color: 'var(--text-secondary)' }}>Loading restaurants...</div>;
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h2 className="text-2xl font-bold">Restaurants</h2>
+          <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>{data.length} restaurants with live controls</p>
+        </div>
+        <button onClick={() => refetch()} className="flex items-center space-x-2 text-sm px-4 py-2 rounded-full glass-card" style={{ color: 'var(--text-secondary)' }}>
+          <RefreshCw className={`w-4 h-4 ${isFetching ? 'animate-spin' : ''}`} />
+          <span>Refresh</span>
+        </button>
+      </div>
+      <div className="glass-card overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead style={{ color: 'var(--text-muted)' }} className="bg-white/5 text-xs uppercase tracking-wider">
+              <tr>
+                <th className="px-5 py-4">Restaurant</th>
+                <th className="px-5 py-4">Cuisine</th>
+                <th className="px-5 py-4">Rating</th>
+                <th className="px-5 py-4">Open</th>
+                <th className="px-5 py-4">Delivery</th>
+                <th className="px-5 py-4">Orders</th>
+                <th className="px-5 py-4">Revenue</th>
+                <th className="px-5 py-4">Menu</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5">
+              {data.map((restaurant: any) => (
+                <tr key={restaurant.restaurant_id} className="hover:bg-white/5 transition-colors">
+                  <td className="px-5 py-4 font-semibold">{restaurant.name}</td>
+                  <td className="px-5 py-4" style={{ color: 'var(--text-secondary)' }}>{restaurant.cuisine_type}</td>
+                  <td className="px-5 py-4">{Number(restaurant.rating).toFixed(1)}</td>
+                  <td className="px-5 py-4">
+                    <button
+                      onClick={() => toggleMutation.mutate(restaurant.restaurant_id)}
+                      className="px-3 py-1 rounded-full text-xs font-bold"
+                      style={{
+                        background: restaurant.is_open ? 'rgba(34,197,94,0.18)' : 'rgba(248,113,113,0.18)',
+                        color: restaurant.is_open ? '#4ade80' : '#f87171',
+                      }}
+                    >
+                      {restaurant.is_open ? 'Open' : 'Closed'}
+                    </button>
+                  </td>
+                  <td className="px-5 py-4">
+                    <input
+                      type="number"
+                      min={5}
+                      defaultValue={restaurant.delivery_time_mins}
+                      onBlur={event => updateMutation.mutate({ id: restaurant.restaurant_id, delivery_time_mins: Number(event.target.value) })}
+                      className="theme-input w-20 rounded-lg px-2 py-1"
+                    />
+                    <span className="ml-2" style={{ color: 'var(--text-muted)' }}>mins</span>
+                  </td>
+                  <td className="px-5 py-4">{restaurant.total_orders}</td>
+                  <td className="px-5 py-4 font-bold" style={{ color: 'var(--accent)' }}>₹{Number(restaurant.total_revenue).toFixed(0)}</td>
+                  <td className="px-5 py-4">
+                    <button
+                      onClick={() => setSelectedRestaurant(restaurant)}
+                      className="px-3 py-1 rounded-lg text-xs font-bold"
+                      style={{ background: 'rgba(217,119,6,0.14)', color: 'var(--accent)' }}
+                    >
+                      Manage
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {selectedRestaurant && (
+        <div className="glass-card p-6 mt-6 space-y-5">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-xl font-bold">{selectedRestaurant.name} Menu</h3>
+              <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Edit fields inline or add a new item.</p>
+            </div>
+            <button onClick={() => setSelectedRestaurant(null)} className="text-sm" style={{ color: 'var(--text-muted)' }}>Close</button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
+            <input value={newItem.name} onChange={event => setNewItem(item => ({ ...item, name: event.target.value }))} placeholder="Item name" className="theme-input rounded-lg px-3 py-2 text-sm" />
+            <input value={newItem.price} onChange={event => setNewItem(item => ({ ...item, price: event.target.value }))} placeholder="Price" type="number" className="theme-input rounded-lg px-3 py-2 text-sm" />
+            <input value={newItem.category} onChange={event => setNewItem(item => ({ ...item, category: event.target.value }))} placeholder="Category" className="theme-input rounded-lg px-3 py-2 text-sm" />
+            <label className="flex items-center gap-2 text-sm" style={{ color: 'var(--text-secondary)' }}>
+              <input checked={newItem.is_veg} onChange={event => setNewItem(item => ({ ...item, is_veg: event.target.checked }))} type="checkbox" />
+              Veg
+            </label>
+            <button
+              onClick={() => createMenuMutation.mutate()}
+              disabled={!newItem.name || !newItem.price || createMenuMutation.isPending}
+              className="rounded-lg px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+              style={{ background: 'var(--accent)' }}
+            >
+              Add item
+            </button>
+          </div>
+          <input value={newItem.description} onChange={event => setNewItem(item => ({ ...item, description: event.target.value }))} placeholder="Description" className="theme-input rounded-lg px-3 py-2 text-sm w-full" />
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead style={{ color: 'var(--text-muted)' }} className="bg-white/5">
+                <tr>
+                  <th className="px-4 py-3">Item</th>
+                  <th className="px-4 py-3">Category</th>
+                  <th className="px-4 py-3">Price</th>
+                  <th className="px-4 py-3">Veg</th>
+                  <th className="px-4 py-3">Available</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {menuItems.map((item: any) => (
+                  <tr key={item.item_id}>
+                    <td className="px-4 py-3">
+                      <input defaultValue={item.name} onBlur={event => updateMenuMutation.mutate({ id: item.item_id, data: { name: event.target.value } })} className="theme-input rounded-lg px-2 py-1 min-w-44" />
+                    </td>
+                    <td className="px-4 py-3">
+                      <input defaultValue={item.category} onBlur={event => updateMenuMutation.mutate({ id: item.item_id, data: { category: event.target.value } })} className="theme-input rounded-lg px-2 py-1 w-36" />
+                    </td>
+                    <td className="px-4 py-3">
+                      <input type="number" defaultValue={item.price} onBlur={event => updateMenuMutation.mutate({ id: item.item_id, data: { price: Number(event.target.value) } })} className="theme-input rounded-lg px-2 py-1 w-24" />
+                    </td>
+                    <td className="px-4 py-3">
+                      <input type="checkbox" defaultChecked={item.is_veg} onChange={event => updateMenuMutation.mutate({ id: item.item_id, data: { is_veg: event.target.checked } })} />
+                    </td>
+                    <td className="px-4 py-3">
+                      <button onClick={() => toggleMenuMutation.mutate(item.item_id)} className="px-3 py-1 rounded-full text-xs font-bold" style={{ background: item.is_available ? 'rgba(34,197,94,0.18)' : 'rgba(248,113,113,0.18)', color: item.is_available ? '#4ade80' : '#f87171' }}>
+                        {item.is_available ? 'Available' : 'Hidden'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ─── Agents Tab ─── */
+function AgentsTab() {
+  const { data = [], isLoading, refetch, isFetching } = useQuery({
+    queryKey: ['adminAgents'],
+    queryFn: async () => {
+      const res = await adminApi.get('/admin/agents');
+      return res.data.data;
+    },
+    refetchInterval: 20000,
+  });
+  const toggleMutation = useMutation({
+    mutationFn: (id: number) => adminApi.patch(`/admin/agents/${id}/toggle`),
+    onSuccess: () => refetch(),
+  });
+
+  if (isLoading) return <div className="text-center py-20 animate-pulse" style={{ color: 'var(--text-secondary)' }}>Loading agents...</div>;
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h2 className="text-2xl font-bold">Delivery Agents</h2>
+          <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>{data.length} partners and current assignments</p>
+        </div>
+        <button onClick={() => refetch()} className="flex items-center space-x-2 text-sm px-4 py-2 rounded-full glass-card" style={{ color: 'var(--text-secondary)' }}>
+          <RefreshCw className={`w-4 h-4 ${isFetching ? 'animate-spin' : ''}`} />
+          <span>Refresh</span>
+        </button>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        {data.map((agent: any) => (
+          <div key={agent.agent_id} className="glass-card p-5 space-y-4">
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="font-bold text-lg">{agent.name}</h3>
+                <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{agent.vehicle}</p>
+              </div>
+              <button
+                onClick={() => toggleMutation.mutate(agent.agent_id)}
+                className="px-3 py-1 rounded-full text-xs font-bold"
+                style={{
+                  background: agent.is_available ? 'rgba(34,197,94,0.18)' : 'rgba(248,113,113,0.18)',
+                  color: agent.is_available ? '#4ade80' : '#f87171',
+                }}
+              >
+                {agent.is_available ? 'Available' : 'Busy'}
+              </button>
+            </div>
+            <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--text-secondary)' }}>
+              <Star className="w-4 h-4 text-yellow-400 fill-yellow-400" />
+              <span>{Number(agent.rating).toFixed(1)}</span>
+              <span>-</span>
+              <span>{agent.total_deliveries} deliveries</span>
+            </div>
+            {agent.current_order_id ? (
+              <div className="rounded-xl p-3 text-sm" style={{ background: 'rgba(217,119,6,0.12)', color: 'var(--accent)' }}>
+                Currently delivering order #{agent.current_order_id} from {agent.current_restaurant}
+              </div>
+            ) : (
+              <div className="rounded-xl p-3 text-sm" style={{ background: 'var(--bg-input)', color: 'var(--text-muted)' }}>
+                No active assignment
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /* ─── Main Dashboard ─── */
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState('overview');
@@ -381,6 +654,8 @@ export default function Dashboard() {
       {activeTab === 'overview' && <OverviewTab />}
       {activeTab === 'users'    && <UsersTab />}
       {activeTab === 'orders'   && <AllOrdersTab />}
+      {activeTab === 'restaurants' && <RestaurantsTab />}
+      {activeTab === 'agents' && <AgentsTab />}
     </div>
   );
 }

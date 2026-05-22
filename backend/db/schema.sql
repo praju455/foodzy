@@ -5,6 +5,8 @@ DROP VIEW IF EXISTS top_restaurants_view;
 DROP PROCEDURE IF EXISTS place_order;
 DROP PROCEDURE IF EXISTS assign_delivery;
 DROP TABLE IF EXISTS payments CASCADE;
+DROP TABLE IF EXISTS favourites CASCADE;
+DROP TABLE IF EXISTS user_addresses CASCADE;
 DROP TABLE IF EXISTS reviews CASCADE;
 DROP TABLE IF EXISTS deliveries CASCADE;
 DROP TABLE IF EXISTS delivery_agents CASCADE;
@@ -93,7 +95,10 @@ CREATE TABLE deliveries (
     agent_id INT REFERENCES delivery_agents(agent_id) ON DELETE SET NULL,
     pickup_time TIMESTAMP,
     delivered_time TIMESTAMP,
-    distance_km DECIMAL(5,2)
+    distance_km DECIMAL(5,2),
+    agent_lat DECIMAL(9,6),
+    agent_lng DECIMAL(9,6),
+    agent_last_updated TIMESTAMP
 );
 
 -- 8. Reviews Table
@@ -103,10 +108,32 @@ CREATE TABLE reviews (
     restaurant_id INT REFERENCES restaurants(restaurant_id) ON DELETE CASCADE,
     rating INT CHECK (rating BETWEEN 1 AND 5),
     comment TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT unique_user_restaurant_review UNIQUE (user_id, restaurant_id)
+);
+
+-- 9. User Addresses Table
+CREATE TABLE user_addresses (
+    address_id SERIAL PRIMARY KEY,
+    user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
+    label VARCHAR(20) DEFAULT 'Home',
+    address_line TEXT NOT NULL,
+    lat DECIMAL(9,6),
+    lng DECIMAL(9,6),
+    is_default BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 9. Payments Table
+-- 10. Favourites Table
+CREATE TABLE favourites (
+    favourite_id SERIAL PRIMARY KEY,
+    user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
+    restaurant_id INT REFERENCES restaurants(restaurant_id) ON DELETE CASCADE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(user_id, restaurant_id)
+);
+
+-- 11. Payments Table
 CREATE TABLE payments (
     payment_id SERIAL PRIMARY KEY,
     order_id INT UNIQUE REFERENCES orders(order_id) ON DELETE CASCADE,
@@ -120,6 +147,7 @@ CREATE TABLE payments (
 CREATE INDEX idx_orders_user_id ON orders(user_id);
 CREATE INDEX idx_orders_status ON orders(status);
 CREATE INDEX idx_menu_items_restaurant_id ON menu_items(restaurant_id);
+CREATE INDEX idx_user_addresses_user_id ON user_addresses(user_id);
 
 -- Triggers
 
@@ -139,7 +167,7 @@ END;
 $$ LANGUAGE plpgsql;
 
 CREATE TRIGGER after_review_insert
-AFTER INSERT ON reviews
+AFTER INSERT OR UPDATE ON reviews
 FOR EACH ROW
 EXECUTE FUNCTION update_restaurant_rating();
 
@@ -206,6 +234,7 @@ SELECT
     o.created_at,
     o.total_amount,
     o.status,
+    o.restaurant_id,
     u.name AS user_name,
     u.email AS user_email,
     r.name AS restaurant_name,

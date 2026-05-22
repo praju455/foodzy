@@ -1,26 +1,53 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useRestaurants } from '../hooks/useRestaurants';
 import { motion } from 'framer-motion';
 import { Search } from 'lucide-react';
 import RestaurantCard from '../components/RestaurantCard';
+import { searchRestaurants } from '../api/restaurant.api';
+
+const FILTER_CHIPS = [
+  { key: 'openNow', label: 'Open now', icon: 'Open' },
+  { key: 'highRating', label: 'Rating 4+', icon: '4+' },
+  { key: 'fastDelivery', label: 'Under 30 min', icon: '<30' },
+  { key: 'vegOnly', label: 'Pure veg', icon: 'Veg' },
+] as const;
 
 export default function Home() {
   const { data: restaurants = [], isLoading: loading, error } = useRestaurants();
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCuisine, setSelectedCuisine] = useState('All');
-
-  const cuisines = ['All', 'Fast Food', 'Italian', 'Indian', 'Continental', 'Cafe', 'Desserts'];
-
-  const filteredRestaurants = restaurants.filter(r => {
-    const matchesSearch = r.name.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCuisine = selectedCuisine === 'All' || r.cuisine_type === selectedCuisine;
-    return matchesSearch && matchesCuisine;
+  const [filters, setFilters] = useState({
+    vegOnly: false,
+    highRating: false,
+    fastDelivery: false,
+    openNow: true,
   });
 
-  // Debug logging
-  console.log('Restaurants data:', restaurants);
-  console.log('Loading:', loading);
-  console.log('Error:', error);
+  const hasAdvancedQuery = Boolean(searchTerm.trim() || filters.vegOnly);
+  const { data: searchResults = [], isFetching: searching } = useQuery({
+    queryKey: ['restaurantSearch', searchTerm, filters],
+    queryFn: () => searchRestaurants({
+      q: searchTerm,
+      veg: filters.vegOnly,
+      min_rating: filters.highRating ? 4 : undefined,
+      max_delivery_time: filters.fastDelivery ? 30 : undefined,
+      is_open: filters.openNow,
+    }),
+    enabled: hasAdvancedQuery,
+  });
+
+  const baseRestaurants = hasAdvancedQuery ? searchResults : restaurants;
+  const filteredRestaurants = baseRestaurants.filter(r => {
+    if (filters.openNow && !r.is_open) return false;
+    if (filters.highRating && parseFloat(r.rating) < 4) return false;
+    if (filters.fastDelivery && r.delivery_time_mins > 30) return false;
+    if (!hasAdvancedQuery && searchTerm.trim()) {
+      const term = searchTerm.toLowerCase();
+      return r.name.toLowerCase().includes(term) || r.cuisine_type?.toLowerCase().includes(term);
+    }
+    return true;
+  });
+  const isLoading = loading || (hasAdvancedQuery && searching && !searchResults.length);
 
   return (
     <div className="space-y-12 pb-12">
@@ -60,7 +87,7 @@ export default function Home() {
                 style={{color:'var(--text-primary)'}}
                 type="text"
                 id="search"
-                placeholder="Search for restaurants or cuisines..."
+                placeholder="Search restaurants, cuisines or dishes..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -69,21 +96,22 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Cuisines Filter */}
+      {/* Smart Filters */}
       <section>
         <div className="flex space-x-3 overflow-x-auto pb-4 scrollbar-hide">
-          {cuisines.map(cuisine => (
+          {FILTER_CHIPS.map(chip => (
             <button
-              key={cuisine}
-              onClick={() => setSelectedCuisine(cuisine)}
-              className={`px-6 py-2 rounded-full whitespace-nowrap font-medium transition-all duration-300 border ${
-                selectedCuisine === cuisine 
-                  ? 'bg-[#d97706] text-white border-[#d97706] shadow-[0_0_15px_rgba(217,119,6,0.4)]' 
-                  : 'bg-white/5 border-white/10 hover:bg-white/10'
-              }`}
-              style={selectedCuisine !== cuisine ? { color: 'var(--text-secondary)' } : {}}
+              key={chip.key}
+              onClick={() => setFilters(f => ({ ...f, [chip.key]: !f[chip.key] }))}
+              className="flex items-center gap-2 px-4 py-2 rounded-full whitespace-nowrap text-sm font-medium border transition-all"
+              style={{
+                background: filters[chip.key] ? 'var(--accent)' : 'var(--bg-card)',
+                borderColor: filters[chip.key] ? 'var(--accent)' : 'var(--border-color)',
+                color: filters[chip.key] ? '#fff' : 'var(--text-secondary)',
+              }}
             >
-              {cuisine}
+              <span className="text-xs font-bold">{chip.icon}</span>
+              {chip.label}
             </button>
           ))}
         </div>
@@ -92,7 +120,7 @@ export default function Home() {
       {/* Restaurant Grid */}
       <section>
         <h2 className="text-2xl font-bold mb-6">Popular Restaurants</h2>
-        {loading ? (
+        {isLoading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {[...Array(6)].map((_, i) => (
               <div key={i} className="glass-card h-72 animate-pulse bg-white/5"></div>

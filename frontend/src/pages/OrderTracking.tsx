@@ -1,70 +1,164 @@
-import { useParams } from 'react-router-dom';
-import { useOrderTracking } from '../hooks/useOrders';
+import { useEffect, useRef } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { CheckCircle2, Clock, ChefHat, Bike, MapPin, Phone } from 'lucide-react';
+import { Bike, CheckCircle2, ChefHat, Clock, MapPin, Phone, Star } from 'lucide-react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { useOrderTracking } from '../hooks/useOrders';
+import { getOrderLocation } from '../api/order.api';
+
+const STATUSES = [
+  { id: 'Placed', icon: Clock, label: 'Order Placed' },
+  { id: 'Confirmed', icon: CheckCircle2, label: 'Confirmed' },
+  { id: 'Preparing', icon: ChefHat, label: 'Preparing' },
+  { id: 'Out for Delivery', icon: Bike, label: 'Out for Delivery' },
+  { id: 'Delivered', icon: MapPin, label: 'Delivered' },
+];
 
 export default function OrderTracking() {
   const { id } = useParams();
-  const parsedId = id ? parseInt(id, 10) : 0;
-  
-  const { data: tracking, isLoading: loading } = useOrderTracking(parsedId);
+  const navigate = useNavigate();
+  const orderId = Number(id);
+  const mapRef = useRef<HTMLDivElement>(null);
+  const leafletMap = useRef<L.Map | null>(null);
+  const agentMarker = useRef<L.Marker | null>(null);
 
-  const statuses = [
-    { id: 'Placed', icon: Clock, label: 'Order Placed' },
-    { id: 'Confirmed', icon: CheckCircle2, label: 'Order Confirmed' },
-    { id: 'Preparing', icon: ChefHat, label: 'Preparing Food' },
-    { id: 'Out for Delivery', icon: Bike, label: 'Out for Delivery' },
-    { id: 'Delivered', icon: MapPin, label: 'Delivered' }
-  ];
+  const { data: tracking, isLoading } = useOrderTracking(orderId);
+  const isLive = tracking?.order?.status === 'Out for Delivery';
 
-  if (loading) return <div className="text-center py-20 text-xl animate-pulse">Loading tracking details...</div>;
-  if (!tracking || !tracking.order) return <div className="text-center py-20 text-xl">Order not found</div>;
+  const { data: location } = useQuery({
+    queryKey: ['orderLocation', orderId],
+    queryFn: () => getOrderLocation(orderId),
+    refetchInterval: 10000,
+    enabled: Boolean(orderId && isLive),
+  });
 
-  const currentStatusIndex = statuses.findIndex(s => s.id === tracking.order.status);
+  useEffect(() => {
+    if (!mapRef.current || leafletMap.current || !isLive) return;
+
+    leafletMap.current = L.map(mapRef.current, {
+      zoomControl: false,
+      attributionControl: true,
+    }).setView([12.9716, 77.5946], 14);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: 'OpenStreetMap contributors',
+    }).addTo(leafletMap.current);
+    L.control.zoom({ position: 'bottomright' }).addTo(leafletMap.current);
+  }, [isLive]);
+
+  useEffect(() => {
+    if (!leafletMap.current || !location?.agent_lat || !location?.agent_lng) return;
+
+    const lat = parseFloat(location.agent_lat);
+    const lng = parseFloat(location.agent_lng);
+    const bikeIcon = L.divIcon({
+      html: '<div class="w-9 h-9 rounded-full bg-[var(--accent)] text-white flex items-center justify-center border-[3px] border-white shadow-lg text-lg">B</div>',
+      className: '',
+      iconSize: [36, 36],
+      iconAnchor: [18, 18],
+    });
+
+    if (agentMarker.current) {
+      agentMarker.current.setLatLng([lat, lng]);
+    } else {
+      agentMarker.current = L.marker([lat, lng], { icon: bikeIcon })
+        .addTo(leafletMap.current)
+        .bindPopup(`${location.agent_name || 'Delivery partner'}${location.vehicle ? ` - ${location.vehicle}` : ''}`);
+    }
+
+    leafletMap.current.setView([lat, lng], 15);
+  }, [location]);
+
+  if (isLoading) return <div className="text-center py-20 text-xl animate-pulse">Loading tracking details...</div>;
+  if (!tracking?.order) return <div className="text-center py-20 text-xl">Order not found</div>;
+
+  const { order, delivery } = tracking;
+  const currentIdx = Math.max(0, STATUSES.findIndex(s => s.id === order.status));
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 pb-12">
-      <div className="text-center space-y-2 mb-12">
-        <h1 className="text-3xl font-bold">Track Your Order</h1>
-        <p className="text-gray-400">Order ID: #{tracking.order.order_id} • From <span className="text-white font-medium">{tracking.order.restaurant_name}</span></p>
+    <div className="max-w-4xl mx-auto space-y-6 pb-12">
+      <div className="text-center space-y-2">
+        <h1 className="text-3xl font-bold" style={{ color: 'var(--text-primary)' }}>
+          {order.status === 'Delivered' ? 'Order Delivered' : 'Tracking Your Order'}
+        </h1>
+        <p style={{ color: 'var(--text-secondary)' }}>
+          Order #{order.order_id} from <span className="font-medium" style={{ color: 'var(--text-primary)' }}>{order.restaurant_name}</span>
+        </p>
       </div>
 
-      {/* Stepper */}
-      <div className="glass-card p-8 sm:p-12 mb-8">
-        <div className="relative">
-          {/* Progress Bar Background */}
-          <div className="absolute top-6 left-0 right-0 h-1 bg-white/10 rounded-full"></div>
-          
-          {/* Active Progress Bar */}
-          <motion.div 
-            className="absolute top-6 left-0 h-1 bg-[#d97706] rounded-full"
-            initial={{ width: "0%" }}
-            animate={{ width: `${(currentStatusIndex / (statuses.length - 1)) * 100}%` }}
-            transition={{ duration: 0.5 }}
-          ></motion.div>
+      {isLive && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="glass-card overflow-hidden rounded-2xl"
+        >
+          <div className="flex items-center gap-2 p-4 border-b" style={{ borderColor: 'var(--border-color)' }}>
+            <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+            <span className="font-medium text-sm" style={{ color: 'var(--text-primary)' }}>Live tracking</span>
+            <span className="text-xs ml-auto" style={{ color: 'var(--text-muted)' }}>Updates every 10s</span>
+          </div>
+          <div ref={mapRef} className="h-[320px] w-full" />
+          {(location?.agent_name || delivery?.agent_name) && (
+            <div className="p-4 flex items-center justify-between gap-4">
+              <div>
+                <p className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+                  {location?.agent_name || delivery?.agent_name}
+                </p>
+                <div className="flex items-center gap-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
+                  <Star className="w-3 h-3 text-yellow-400 fill-yellow-400" />
+                  <span>{Number(location?.agent_rating || delivery?.rating || 0).toFixed(1)}</span>
+                  <span>-</span>
+                  <span>{location?.vehicle || delivery?.vehicle}</span>
+                </div>
+              </div>
+              <a
+                href={`tel:${location?.agent_phone || delivery?.agent_phone}`}
+                className="flex items-center gap-2 text-white px-4 py-2 rounded-full text-sm font-medium"
+                style={{ background: 'var(--accent)' }}
+              >
+                <Phone className="w-4 h-4" />
+                Call
+              </a>
+            </div>
+          )}
+        </motion.div>
+      )}
 
+      <div className="glass-card p-8 rounded-2xl">
+        <div className="relative">
+          <div className="absolute top-6 left-0 right-0 h-1 rounded-full" style={{ background: 'var(--border-color)' }} />
+          <motion.div
+            className="absolute top-6 left-0 h-1 rounded-full"
+            style={{ background: 'var(--accent)' }}
+            animate={{ width: `${(currentIdx / (STATUSES.length - 1)) * 100}%` }}
+            transition={{ duration: 0.5 }}
+          />
           <div className="relative flex justify-between">
-            {statuses.map((status, index) => {
-              const Icon = status.icon;
-              const isCompleted = index <= currentStatusIndex;
-              const isCurrent = index === currentStatusIndex;
-              
+            {STATUSES.map((s, i) => {
+              const Icon = s.icon;
+              const done = i <= currentIdx;
+              const current = i === currentIdx;
               return (
-                <div key={status.id} className="flex flex-col items-center">
-                  <motion.div 
-                    initial={{ scale: 0.8 }}
-                    animate={{ scale: isCurrent ? 1.2 : 1 }}
-                    className={`w-12 h-12 rounded-full flex items-center justify-center z-10 border-4 border-[#0a0a0a] transition-colors duration-300 ${
-                      isCompleted ? 'bg-[#d97706] text-white shadow-[0_0_15px_rgba(217,119,6,0.5)]' : 'bg-gray-800 text-gray-500'
-                    }`}
+                <div key={s.id} className="flex flex-col items-center gap-2">
+                  <motion.div
+                    animate={{ scale: current ? 1.2 : 1 }}
+                    className="w-12 h-12 rounded-full flex items-center justify-center z-10 border-4 transition-colors"
+                    style={{
+                      background: done ? 'var(--accent)' : 'var(--bg-input)',
+                      color: done ? '#fff' : 'var(--text-muted)',
+                      borderColor: 'var(--bg-primary)',
+                    }}
                   >
                     <Icon className="w-5 h-5" />
                   </motion.div>
-                  <p className={`mt-4 text-sm font-medium text-center hidden sm:block ${
-                    isCurrent ? 'text-[#d97706]' : isCompleted ? 'text-white' : 'text-gray-500'
-                  }`}>
-                    {status.label}
-                  </p>
+                  <span
+                    className="text-xs text-center hidden sm:block"
+                    style={{ color: done ? 'var(--text-primary)' : 'var(--text-muted)' }}
+                  >
+                    {s.label}
+                  </span>
                 </div>
               );
             })}
@@ -72,48 +166,29 @@ export default function OrderTracking() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        {/* Delivery Details */}
-        <div className="glass-card p-8">
-          <h2 className="text-xl font-bold mb-6 flex items-center space-x-2">
-            <Bike className="text-[#d97706]" />
-            <span>Delivery Agent</span>
-          </h2>
-          
-          {tracking.delivery ? (
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-4">
-                <div className="w-16 h-16 bg-white/10 rounded-full flex items-center justify-center">
-                  <span className="text-2xl font-bold">{tracking.delivery.agent_name.charAt(0)}</span>
-                </div>
-                <div>
-                  <h3 className="font-bold text-lg">{tracking.delivery.agent_name}</h3>
-                  <p className="text-gray-400 text-sm">{tracking.delivery.vehicle} • ★ {Number(tracking.delivery.rating).toFixed(1)}</p>
-                </div>
-              </div>
-              <a href={`tel:${tracking.delivery.agent_phone}`} className="w-12 h-12 rounded-full bg-amber-500/20 text-amber-500 flex items-center justify-center border border-amber-500/50 hover:bg-amber-500/30 transition-colors">
-                <Phone className="w-5 h-5" />
-              </a>
+      {!isLive && delivery && (
+        <div className="glass-card p-6 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Bike style={{ color: 'var(--accent)' }} />
+            <div>
+              <p className="font-semibold">{delivery.agent_name}</p>
+              <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{delivery.vehicle} - Rating {Number(delivery.rating).toFixed(1)}</p>
             </div>
-          ) : (
-            <div className="text-center py-6 text-gray-400">
-              <div className="w-12 h-12 border-2 border-dashed border-gray-600 rounded-full mx-auto mb-4 animate-spin-slow"></div>
-              <p>Assigning delivery partner...</p>
-            </div>
-          )}
-        </div>
-
-        {/* Map Placeholder */}
-        <div className="glass-card overflow-hidden h-64 relative group">
-          <div className="absolute inset-0 bg-black/40 z-10 flex items-center justify-center backdrop-blur-[2px] transition-all group-hover:backdrop-blur-none">
-            <span className="bg-black/60 px-4 py-2 rounded-lg font-medium text-sm backdrop-blur-md border border-white/10">Live Map View</span>
           </div>
-          <img 
-            src="https://images.unsplash.com/photo-1524661135-423995f22d0b?w=800&q=80" 
-            alt="Map view" 
-            className="w-full h-full object-cover opacity-50 grayscale"
-          />
+          <a href={`tel:${delivery.agent_phone}`} className="w-11 h-11 rounded-full flex items-center justify-center" style={{ background: 'rgba(217,119,6,0.18)', color: 'var(--accent)' }}>
+            <Phone className="w-5 h-5" />
+          </a>
         </div>
+      )}
+
+      <div className="text-center">
+        <button
+          onClick={() => navigate('/profile')}
+          className="text-sm underline"
+          style={{ color: 'var(--text-muted)' }}
+        >
+          View all orders
+        </button>
       </div>
     </div>
   );

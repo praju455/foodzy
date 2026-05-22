@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom';
-import { Pizza, Sun, Moon } from 'lucide-react';
+import { Link, NavLink } from 'react-router-dom';
+import { Pizza, Sun, Moon, UserRound } from 'lucide-react';
 import { useThemeStore } from '../store/themeStore';
 import { UserButton, useUser } from '@clerk/clerk-react';
 
@@ -12,29 +12,43 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
 
-          {/* Left: User info (if logged in) OR Logo */}
-          {isSignedIn && user ? (
-            <div className="flex items-center space-x-3">
-              <div className="hidden sm:block">
-                <p className="text-sm font-semibold leading-tight" style={{ color: 'var(--text-primary)' }}>{user.fullName}</p>
-                <p className="text-xs leading-tight" style={{ color: 'var(--text-muted)' }}>{user.primaryEmailAddress?.emailAddress}</p>
-              </div>
+          <Link to={isSignedIn ? '/restaurants' : '/'} className="flex items-center space-x-2">
+            <Pizza className="w-8 h-8" style={{ color: 'var(--accent)' }} />
+            <span className="font-bold text-xl tracking-tight hidden sm:inline" style={{ color: 'var(--text-primary)' }}>
+              Crave<span style={{ color: 'var(--accent)' }}>Bite</span>
+            </span>
+          </Link>
+
+          {isSignedIn && user && (
+            <div className="hidden md:flex items-center gap-2">
+              <NavLink
+                to="/restaurants"
+                className="px-3 py-2 rounded-full text-sm font-medium"
+                style={({ isActive }) => ({ color: isActive ? 'var(--accent)' : 'var(--text-secondary)' })}
+              >
+                Restaurants
+              </NavLink>
+              <NavLink
+                to="/profile"
+                className="px-3 py-2 rounded-full text-sm font-medium flex items-center gap-1.5"
+                style={({ isActive }) => ({ color: isActive ? 'var(--accent)' : 'var(--text-secondary)' })}
+              >
+                <UserRound className="w-4 h-4" />
+                Profile
+              </NavLink>
             </div>
-          ) : (
-            <Link to="/" className="flex items-center space-x-2">
-              <Pizza className="w-8 h-8 text-[#d97706]" />
-              <span className="font-bold text-xl tracking-tight" style={{ color: 'var(--text-primary)' }}>
-                Crave<span className="text-[#d97706]">Bite</span>
-              </span>
-            </Link>
           )}
 
           {/* Right: Nav actions */}
           <div className="flex items-center space-x-4">
             {isSignedIn ? (
-              <UserButton 
-                afterSignOutUrl="/" 
-              />
+              <div className="flex items-center gap-3">
+                <div className="hidden lg:block text-right">
+                  <p className="text-sm font-semibold leading-tight" style={{ color: 'var(--text-primary)' }}>{user?.fullName}</p>
+                  <p className="text-xs leading-tight" style={{ color: 'var(--text-muted)' }}>{user?.primaryEmailAddress?.emailAddress}</p>
+                </div>
+                <UserButton afterSignOutUrl="/" />
+              </div>
             ) : (
               <Link to="/login"
                 className="transition-colors flex items-center space-x-1 text-sm font-medium hover:text-[#d97706]"

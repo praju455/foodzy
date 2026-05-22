@@ -36,6 +36,7 @@ export interface Order {
   created_at: string;
   total_amount: string;
   status: 'Placed' | 'Confirmed' | 'Preparing' | 'Out for Delivery' | 'Delivered' | 'Cancelled';
+  restaurant_id: number;
   user_name?: string;
   restaurant_name?: string;
   payment_method?: string;

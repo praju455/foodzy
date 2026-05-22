@@ -1,5 +1,6 @@
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
+import OrderChatbot from './components/OrderChatbot';
 import Landing from './pages/Landing';
 import Home from './pages/Home';
 import Restaurant from './pages/Restaurant';
@@ -37,8 +38,10 @@ const NO_NAVBAR_PATHS = ['/', '/login', '/register'];
 
 function Layout({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation();
+  const { isSignedIn } = useAuth();
   const isAdminDash = pathname.startsWith('/admin/dashboard');
   const hideNav = NO_NAVBAR_PATHS.includes(pathname) || isAdminDash;
+  const showChatbot = Boolean(isSignedIn && !hideNav && !pathname.startsWith('/admin'));
 
   return (
     <div className="min-h-screen">
@@ -46,6 +49,7 @@ function Layout({ children }: { children: React.ReactNode }) {
       <main className={hideNav ? '' : 'container mx-auto px-4 py-8 relative z-10 pt-24'}>
         {children}
       </main>
+      {showChatbot && <OrderChatbot />}
     </div>
   );
 }

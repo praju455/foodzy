@@ -6,6 +6,17 @@ export const getRestaurants = async (): Promise<Restaurant[]> => {
   return data.data;
 };
 
+export const searchRestaurants = async (params: {
+  q?: string;
+  veg?: boolean;
+  min_rating?: number;
+  max_delivery_time?: number;
+  is_open?: boolean;
+}): Promise<Restaurant[]> => {
+  const { data } = await api.get<ApiResponse<Restaurant[]>>('/restaurants/search', { params });
+  return data.data;
+};
+
 export const getTopRestaurants = async (): Promise<Restaurant[]> => {
   const { data } = await api.get<ApiResponse<Restaurant[]>>('/restaurants/top');
   return data.data;

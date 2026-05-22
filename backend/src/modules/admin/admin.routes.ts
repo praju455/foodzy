@@ -60,6 +60,117 @@ export class AdminController {
     );
     res.json(new ApiResponse(200, result.rows));
   });
+
+  static getRestaurants = asyncHandler(async (req: Request, res: Response) => {
+    const result = await pool.query(`
+      SELECT
+        r.*,
+        COUNT(DISTINCT o.order_id) as total_orders,
+        COALESCE(SUM(o.total_amount) FILTER (WHERE o.status = 'Delivered'), 0) as total_revenue
+      FROM restaurants r
+      LEFT JOIN orders o ON r.restaurant_id = o.restaurant_id
+      GROUP BY r.restaurant_id
+      ORDER BY total_orders DESC
+    `);
+    res.json(new ApiResponse(200, result.rows));
+  });
+
+  static toggleRestaurant = asyncHandler(async (req: Request, res: Response) => {
+    const result = await pool.query(
+      'UPDATE restaurants SET is_open = NOT is_open WHERE restaurant_id = $1 RETURNING restaurant_id, name, is_open',
+      [req.params.id]
+    );
+    res.json(new ApiResponse(200, result.rows[0]));
+  });
+
+  static updateRestaurant = asyncHandler(async (req: Request, res: Response) => {
+    const { delivery_time_mins } = req.body;
+    const result = await pool.query(
+      'UPDATE restaurants SET delivery_time_mins = $1 WHERE restaurant_id = $2 RETURNING *',
+      [delivery_time_mins, req.params.id]
+    );
+    res.json(new ApiResponse(200, result.rows[0]));
+  });
+
+  static toggleMenuItem = asyncHandler(async (req: Request, res: Response) => {
+    const result = await pool.query(
+      'UPDATE menu_items SET is_available = NOT is_available WHERE item_id = $1 RETURNING item_id, name, is_available',
+      [req.params.id]
+    );
+    res.json(new ApiResponse(200, result.rows[0]));
+  });
+
+  static getRestaurantMenu = asyncHandler(async (req: Request, res: Response) => {
+    const result = await pool.query(
+      'SELECT * FROM menu_items WHERE restaurant_id = $1 ORDER BY category, name',
+      [req.params.id]
+    );
+    res.json(new ApiResponse(200, result.rows));
+  });
+
+  static createMenuItem = asyncHandler(async (req: Request, res: Response) => {
+    const { name, description, price, category, is_veg, is_available, image_url } = req.body;
+    const result = await pool.query(
+      `INSERT INTO menu_items (restaurant_id, name, description, price, category, is_veg, is_available, image_url)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING *`,
+      [
+        req.params.id,
+        name,
+        description || '',
+        price,
+        category || 'Recommended',
+        is_veg ?? true,
+        is_available ?? true,
+        image_url || null,
+      ]
+    );
+    res.status(201).json(new ApiResponse(201, result.rows[0]));
+  });
+
+  static updateMenuItem = asyncHandler(async (req: Request, res: Response) => {
+    const { name, description, price, category, is_veg, is_available, image_url } = req.body;
+    const result = await pool.query(
+      `UPDATE menu_items
+       SET name = COALESCE($1, name),
+           description = COALESCE($2, description),
+           price = COALESCE($3, price),
+           category = COALESCE($4, category),
+           is_veg = COALESCE($5, is_veg),
+           is_available = COALESCE($6, is_available),
+           image_url = COALESCE($7, image_url)
+       WHERE item_id = $8
+       RETURNING *`,
+      [name, description, price, category, is_veg, is_available, image_url, req.params.id]
+    );
+    res.json(new ApiResponse(200, result.rows[0]));
+  });
+
+  static getAgents = asyncHandler(async (req: Request, res: Response) => {
+    const result = await pool.query(`
+      SELECT
+        a.*,
+        COUNT(DISTINCT d.delivery_id) as total_deliveries,
+        o.order_id as current_order_id,
+        o.status as current_order_status,
+        r.name as current_restaurant
+      FROM delivery_agents a
+      LEFT JOIN deliveries d ON a.agent_id = d.agent_id
+      LEFT JOIN orders o ON d.order_id = o.order_id AND o.status = 'Out for Delivery'
+      LEFT JOIN restaurants r ON o.restaurant_id = r.restaurant_id
+      GROUP BY a.agent_id, o.order_id, o.status, r.name
+      ORDER BY a.is_available DESC, a.rating DESC
+    `);
+    res.json(new ApiResponse(200, result.rows));
+  });
+
+  static toggleAgent = asyncHandler(async (req: Request, res: Response) => {
+    const result = await pool.query(
+      'UPDATE delivery_agents SET is_available = NOT is_available WHERE agent_id = $1 RETURNING agent_id, name, is_available',
+      [req.params.id]
+    );
+    res.json(new ApiResponse(200, result.rows[0]));
+  });
 }
 
 const router = Router();
@@ -73,5 +184,14 @@ router.get('/revenue', AdminController.getRevenueStats);
 router.get('/orders-today', AdminController.getOrdersToday);
 router.get('/users', AdminController.getAllUsers);
 router.get('/orders', AdminController.getAllOrders);
+router.get('/restaurants', AdminController.getRestaurants);
+router.patch('/restaurants/:id/toggle', AdminController.toggleRestaurant);
+router.patch('/restaurants/:id', AdminController.updateRestaurant);
+router.get('/restaurants/:id/menu', AdminController.getRestaurantMenu);
+router.post('/restaurants/:id/menu', AdminController.createMenuItem);
+router.patch('/menu-items/:id/toggle', AdminController.toggleMenuItem);
+router.patch('/menu-items/:id', AdminController.updateMenuItem);
+router.get('/agents', AdminController.getAgents);
+router.patch('/agents/:id/toggle', AdminController.toggleAgent);
 
 export default router;

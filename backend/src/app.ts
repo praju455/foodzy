@@ -9,6 +9,8 @@ import restaurantRoutes from './modules/restaurants/restaurant.routes';
 import menuRoutes from './modules/menu/menu.routes';
 import orderRoutes from './modules/orders/order.routes';
 import adminRoutes from './modules/admin/admin.routes';
+import addressRoutes from './modules/addresses/address.routes';
+import favouriteRoutes from './modules/favourites/favourites.routes';
 
 import webhookRoutes from './modules/webhooks/clerk.routes';
 
@@ -29,6 +31,9 @@ app.use('/api/restaurants', restaurantRoutes);
 app.use('/api/menu', menuRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/stats', adminRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/addresses', addressRoutes);
+app.use('/api/favourites', favouriteRoutes);
 
 // Temporary migration endpoint to update the production DB
 import { pool } from './config/db';
