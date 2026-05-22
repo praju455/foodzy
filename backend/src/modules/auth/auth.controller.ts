@@ -29,4 +29,8 @@ export class AuthController {
     const data = await AuthService.verifyOtp(email, otp);
     res.status(200).json(new ApiResponse(200, data, 'Login successful'));
   });
+
+  static me = asyncHandler(async (req: Request, res: Response) => {
+    res.status(200).json(new ApiResponse(200, req.user, 'User profile'));
+  });
 }

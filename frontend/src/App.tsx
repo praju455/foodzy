@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import OrderChatbot from './components/OrderChatbot';
 import Landing from './pages/Landing';
@@ -11,6 +11,8 @@ import Profile from './pages/Profile';
 import { SignIn, SignUp, useUser, useAuth } from '@clerk/clerk-react';
 import { useEffect } from 'react';
 import { setGetToken } from './api/tokenStore';
+import { useQuery } from '@tanstack/react-query';
+import { api } from './api/axiosInstance';
 
 // Protect consumer routes
 const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
@@ -23,15 +25,38 @@ const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
 // Protect admin routes — redirect to home if not logged in as admin
 const AdminRoute = ({ children }: { children: JSX.Element }) => {
   const { user, isLoaded, isSignedIn } = useUser();
+  const location = useLocation();
+  const clerkIsAdmin = user?.publicMetadata?.role === 'admin';
+  const { data: currentUser, isLoading: userLoading } = useQuery({
+    queryKey: ['currentUser'],
+    queryFn: async () => {
+      const res = await api.get('/users/me');
+      return res.data.data;
+    },
+    enabled: Boolean(isSignedIn && !clerkIsAdmin),
+    retry: false,
+  });
+
   if (!isLoaded) return <div className="flex justify-center items-center h-screen">Loading...</div>;
-  if (!isSignedIn) return <Navigate to="/login" />;
+  if (!isSignedIn) return <Navigate to={`/login?redirect_url=${encodeURIComponent(location.pathname)}`} />;
+  if (!clerkIsAdmin && userLoading) return <div className="flex justify-center items-center h-screen">Checking admin access...</div>;
   
-  // Check if user has admin role in publicMetadata
-  if (user?.publicMetadata?.role !== 'admin') {
-    return <Navigate to="/" />; // Redirect non-admins to home
+  if (!clerkIsAdmin && !currentUser?.is_admin) {
+    return <Navigate to="/restaurants" />;
   }
   return children;
 };
+
+function LoginPage() {
+  const [searchParams] = useSearchParams();
+  const redirectUrl = searchParams.get('redirect_url') || '/restaurants';
+
+  return (
+    <div className="flex justify-center items-center min-h-screen bg-gray-50 dark:bg-gray-900 w-full absolute top-0 left-0">
+      <SignIn routing="path" path="/login" signUpUrl="/register" forceRedirectUrl={redirectUrl} />
+    </div>
+  );
+}
 
 // Pages that should NOT show the Navbar (full-screen layouts)
 const NO_NAVBAR_PATHS = ['/', '/login', '/register'];
@@ -72,11 +97,7 @@ function App() {
           {/* ── Consumer routes ── */}
           <Route path="/" element={<Landing />} />
           <Route path="/restaurants" element={<Home />} />
-          <Route path="/login/*" element={
-            <div className="flex justify-center items-center min-h-screen bg-gray-50 dark:bg-gray-900 w-full absolute top-0 left-0">
-              <SignIn routing="path" path="/login" signUpUrl="/register" forceRedirectUrl="/restaurants" />
-            </div>
-          } />
+          <Route path="/login/*" element={<LoginPage />} />
           <Route path="/register/*" element={
             <div className="flex justify-center items-center min-h-screen bg-gray-50 dark:bg-gray-900 w-full absolute top-0 left-0">
               <SignUp routing="path" path="/register" signInUrl="/login" forceRedirectUrl="/restaurants" />
