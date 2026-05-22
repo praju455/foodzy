@@ -10,11 +10,17 @@ import menuRoutes from './modules/menu/menu.routes';
 import orderRoutes from './modules/orders/order.routes';
 import adminRoutes from './modules/admin/admin.routes';
 
+import webhookRoutes from './modules/webhooks/clerk.routes';
+
 const app = express();
 
 // Security and utility middlewares
 app.use(helmet());
 app.use(cors());
+
+// Webhooks MUST be registered before express.json() so they can parse raw bodies
+app.use('/api/webhooks', webhookRoutes);
+
 app.use(express.json());
 
 // Routes

@@ -1,37 +1,50 @@
 import { Request, Response, NextFunction } from 'express';
-import jwt from 'jsonwebtoken';
+import { ClerkExpressRequireAuth, StrictAuthProp } from '@clerk/clerk-sdk-node';
 import { ApiError } from '../utils/ApiError';
-import { env } from '../config/env';
 import { pool } from '../config/db';
 import { asyncHandler } from '../utils/asyncHandler';
 
 // Extend Express Request
 declare global {
   namespace Express {
-    interface Request {
+    interface Request extends StrictAuthProp {
       user?: any;
     }
   }
 }
 
-export const authenticate = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
-  let token;
-  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-    token = req.headers.authorization.split(' ')[1];
-  }
-  if (!token) return next(new ApiError(401, 'Please authenticate'));
-  try {
-    const decoded = jwt.verify(token, env.JWT_SECRET) as { id: number; isAdmin: boolean };
-    const result = await pool.query('SELECT user_id, name, email, is_admin FROM users WHERE user_id = $1', [decoded.id]);
-    if (result.rows.length === 0) return next(new ApiError(401, 'User no longer exists'));
-    req.user = result.rows[0];
-    next();
-  } catch (error) {
+// 1. Clerk middleware verifies the JWT token
+export const clerkAuth = ClerkExpressRequireAuth({});
+
+// 2. Fetch user from SQL DB using clerk_user_id
+export const fetchSqlUser = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+  if (!req.auth || !req.auth.userId) {
     return next(new ApiError(401, 'Please authenticate'));
   }
+
+  const clerkUserId = req.auth.userId;
+  
+  const result = await pool.query('SELECT user_id, clerk_user_id, name, email, is_admin FROM users WHERE clerk_user_id = $1', [clerkUserId]);
+  
+  if (result.rows.length === 0) {
+    return next(new ApiError(401, 'User not found in database'));
+  }
+  
+  req.user = result.rows[0];
+  next();
 });
 
+// Existing routes just use `authenticate`, so we wrap both here
+export const authenticate = [clerkAuth, fetchSqlUser];
+
 export const adminOnly = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
-  if (!req.user?.is_admin) return next(new ApiError(403, 'Admin access required'));
-  next();
+  // We can check Clerk metadata, or our SQL column. We check both to be safe.
+  const clerkRole = req.auth?.sessionClaims?.metadata?.role;
+  const isDbAdmin = req.user?.is_admin;
+  
+  if (clerkRole === 'admin' || isDbAdmin) {
+    return next();
+  }
+  
+  return next(new ApiError(403, 'Admin access required'));
 });

@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { useAuthStore } from '../store/authStore';
+import { useUser } from '@clerk/clerk-react';
 import { useOrderHistory } from '../hooks/useOrders';
 import { Package, ChevronDown, ChevronUp, Star } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function Profile() {
-  const user = useAuthStore(state => state.user);
+  const { user } = useUser();
   const { data: orders = [], isLoading: loading } = useOrderHistory();
   const [expandedOrder, setExpandedOrder] = useState<number | null>(null);
 
-  const toggleOrder = (id) => {
+  const toggleOrder = (id: number) => {
     if (expandedOrder === id) {
       setExpandedOrder(null);
     } else {
@@ -22,12 +22,12 @@ export default function Profile() {
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-12">
       <div className="glass-card p-8 flex items-center space-x-6">
-        <div className="w-24 h-24 bg-[#d97706] rounded-full flex items-center justify-center text-4xl font-bold border-4 border-white/10 shadow-[0_0_20px_rgba(217,119,6,0.5)] uppercase">
-          {user?.name?.charAt(0) || 'U'}
+        <div className="w-24 h-24 bg-[#d97706] rounded-full flex items-center justify-center text-4xl font-bold border-4 border-white/10 shadow-[0_0_20px_rgba(217,119,6,0.5)] uppercase text-white">
+          {user?.firstName?.charAt(0) || user?.fullName?.charAt(0) || 'U'}
         </div>
         <div>
-          <h1 className="text-3xl font-bold">{user?.name || 'User'}</h1>
-          <p className="text-gray-400">{user?.email}</p>
+          <h1 className="text-3xl font-bold">{user?.fullName || 'User'}</h1>
+          <p className="text-gray-400">{user?.primaryEmailAddress?.emailAddress}</p>
         </div>
       </div>
 

@@ -6,29 +6,32 @@ import Restaurant from './pages/Restaurant';
 import Cart from './pages/Cart';
 import OrderTracking from './pages/OrderTracking';
 import Dashboard from './pages/Dashboard';
-import AdminLogin from './pages/AdminLogin';
 import Profile from './pages/Profile';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import { useAuthStore } from './store/authStore';
-import { useAdminStore } from './store/adminStore';
+import { SignIn, SignUp, useUser, useAuth } from '@clerk/clerk-react';
 
 // Protect consumer routes
 const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
-  const token = useAuthStore((s) => s.token);
-  if (!token) return <Navigate to="/login" />;
+  const { isSignedIn, isLoaded } = useAuth();
+  if (!isLoaded) return <div className="flex justify-center items-center h-screen">Loading...</div>;
+  if (!isSignedIn) return <Navigate to="/login" />;
   return children;
 };
 
-// Protect admin routes — redirect to admin login if not logged in as admin
+// Protect admin routes — redirect to home if not logged in as admin
 const AdminRoute = ({ children }: { children: JSX.Element }) => {
-  const token = useAdminStore((s) => s.token);
-  if (!token) return <Navigate to="/admin/login" />;
+  const { user, isLoaded, isSignedIn } = useUser();
+  if (!isLoaded) return <div className="flex justify-center items-center h-screen">Loading...</div>;
+  if (!isSignedIn) return <Navigate to="/login" />;
+  
+  // Check if user has admin role in publicMetadata
+  if (user?.publicMetadata?.role !== 'admin') {
+    return <Navigate to="/" />; // Redirect non-admins to home
+  }
   return children;
 };
 
 // Pages that should NOT show the Navbar (full-screen layouts)
-const NO_NAVBAR_PATHS = ['/', '/admin/login'];
+const NO_NAVBAR_PATHS = ['/', '/login', '/register'];
 
 function Layout({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation();
@@ -53,8 +56,16 @@ function App() {
           {/* ── Consumer routes ── */}
           <Route path="/" element={<Landing />} />
           <Route path="/restaurants" element={<Home />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
+          <Route path="/login/*" element={
+            <div className="flex justify-center items-center min-h-screen bg-gray-50 dark:bg-gray-900 w-full absolute top-0 left-0">
+              <SignIn routing="path" path="/login" signUpUrl="/register" forceRedirectUrl="/restaurants" />
+            </div>
+          } />
+          <Route path="/register/*" element={
+            <div className="flex justify-center items-center min-h-screen bg-gray-50 dark:bg-gray-900 w-full absolute top-0 left-0">
+              <SignUp routing="path" path="/register" signInUrl="/login" forceRedirectUrl="/restaurants" />
+            </div>
+          } />
           <Route path="/restaurant/:id" element={<Restaurant />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/track/:id" element={<OrderTracking />} />
@@ -63,7 +74,6 @@ function App() {
           } />
 
           {/* ── Admin routes ── */}
-          <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/admin/dashboard" element={
             <AdminRoute>
               <div className="container mx-auto px-4 py-8 pt-24">
@@ -72,8 +82,9 @@ function App() {
             </AdminRoute>
           } />
 
-          {/* Legacy /dashboard redirect to admin login */}
-          <Route path="/dashboard" element={<Navigate to="/admin/login" />} />
+          {/* Legacy redirects */}
+          <Route path="/dashboard" element={<Navigate to="/" />} />
+          <Route path="/admin/login" element={<Navigate to="/login" />} />
         </Routes>
       </Layout>
     </Router>
