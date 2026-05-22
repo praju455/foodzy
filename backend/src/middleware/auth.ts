@@ -35,11 +35,16 @@ export const fetchSqlUser = asyncHandler(async (req: Request, res: Response, nex
 });
 
 // Existing routes just use `authenticate`, so we wrap both here
-export const authenticate = [clerkAuth, fetchSqlUser];
+export const authenticate = (req: Request, res: Response, next: NextFunction) => {
+  clerkAuth(req, res, (err: any) => {
+    if (err) return next(err);
+    fetchSqlUser(req, res, next);
+  });
+};
 
 export const adminOnly = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
   // We can check Clerk metadata, or our SQL column. We check both to be safe.
-  const clerkRole = req.auth?.sessionClaims?.metadata?.role;
+  const clerkRole = (req.auth as any)?.sessionClaims?.metadata?.role;
   const isDbAdmin = req.user?.is_admin;
   
   if (clerkRole === 'admin' || isDbAdmin) {
