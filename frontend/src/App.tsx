@@ -8,6 +8,8 @@ import OrderTracking from './pages/OrderTracking';
 import Dashboard from './pages/Dashboard';
 import Profile from './pages/Profile';
 import { SignIn, SignUp, useUser, useAuth } from '@clerk/clerk-react';
+import { useEffect } from 'react';
+import { setGetToken } from './api/tokenStore';
 
 // Protect consumer routes
 const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
@@ -48,9 +50,19 @@ function Layout({ children }: { children: React.ReactNode }) {
   );
 }
 
+// Initializes the shared tokenStore so axiosInstance can attach Clerk JWT
+function ClerkTokenProvider() {
+  const { getToken } = useAuth();
+  useEffect(() => {
+    setGetToken(getToken);
+  }, [getToken]);
+  return null;
+}
+
 function App() {
   return (
     <Router>
+      <ClerkTokenProvider />
       <Layout>
         <Routes>
           {/* ── Consumer routes ── */}

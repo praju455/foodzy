@@ -92,7 +92,8 @@ export default function Cart() {
       }
     } catch (err) {
       console.error(err);
-      alert('Failed to place order. Please try again.');
+      const errMsg = (err as any)?.response?.data?.message || (err as any)?.message || 'Unknown error';
+      alert(`Order failed: ${errMsg}`);
     } finally {
       setLoading(false);
     }
