@@ -36,7 +36,7 @@ export const fetchSqlUser = asyncHandler(async (req: Request, res: Response, nex
 
 // Existing routes just use `authenticate`, so we wrap both here
 export const authenticate = (req: Request, res: Response, next: NextFunction) => {
-  clerkAuth(req, res, (err: any) => {
+  clerkAuth(req as any, res as any, (err: any) => {
     if (err) return next(err);
     fetchSqlUser(req, res, next);
   });
