@@ -15,8 +15,9 @@ export default function Restaurant() {
   const { data: menu = {}, isLoading: loadingMenu } = useMenu(parsedId);
   
   const addToCart = useCartStore(state => state.addToCart);
-  const getCartCount = useCartStore(state => state.getCartCount);
-  const getCartTotal = useCartStore(state => state.getCartTotal);
+  const cartItems = useCartStore(state => state.items);
+  const cartCount = cartItems.reduce((count, item) => count + item.quantity, 0);
+  const cartTotal = cartItems.reduce((total, item) => total + (parseFloat(item.price) * item.quantity), 0);
 
   const loading = loadingRest || loadingMenu;
 
@@ -68,22 +69,22 @@ export default function Restaurant() {
 
       {/* Floating Cart Button */}
       <AnimatePresence>
-        {getCartCount() > 0 && (
-          <motion.div 
+        {cartCount > 0 && (
+          <motion.div
             initial={{ y: 100, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 100, opacity: 0 }}
             className="fixed bottom-6 left-0 right-0 z-40 px-4 pointer-events-none"
           >
             <div className="max-w-3xl mx-auto pointer-events-auto">
-              <button 
+              <button
                 onClick={() => navigate('/cart')}
-                className="w-full bg-[#d97706] text-white p-4 rounded-2xl font-bold flex justify-between items-center shadow-[0_10px_30px_rgba(217,119,6,0.5)] hover:bg-[#f59e0b] transition-colors"
+                className="cursor-pointer w-full bg-[#d97706] text-white p-4 rounded-2xl font-bold flex justify-between items-center shadow-[0_10px_30px_rgba(217,119,6,0.5)] hover:bg-[#f59e0b] transition-colors"
               >
                 <div className="flex items-center space-x-2">
-                  <span className="bg-black/20 px-3 py-1 rounded-lg">{getCartCount()} items</span>
+                  <span className="bg-black/20 px-3 py-1 rounded-lg">{cartCount} items</span>
                   <span>|</span>
-                  <span>₹{getCartTotal().toFixed(2)}</span>
+                  <span>₹{cartTotal.toFixed(2)}</span>
                 </div>
                 <span className="flex items-center space-x-2">
                   <span>View Cart</span>
