@@ -16,20 +16,35 @@ declare global {
 // 1. Clerk middleware verifies the JWT token
 export const clerkAuth = ClerkExpressRequireAuth({});
 
-// 2. Fetch user from SQL DB using clerk_user_id
+// 2. Fetch user from SQL DB using clerk_user_id — auto-creates if not found
 export const fetchSqlUser = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
   if (!req.auth || !req.auth.userId) {
     return next(new ApiError(401, 'Please authenticate'));
   }
 
   const clerkUserId = req.auth.userId;
-  
-  const result = await pool.query('SELECT user_id, clerk_user_id, name, email, is_admin FROM users WHERE clerk_user_id = $1', [clerkUserId]);
-  
+
+  // Try to find the user
+  let result = await pool.query(
+    'SELECT user_id, clerk_user_id, name, email, is_admin FROM users WHERE clerk_user_id = $1',
+    [clerkUserId]
+  );
+
+  // If not found, auto-create from Clerk session claims (upsert on sign-in)
   if (result.rows.length === 0) {
-    return next(new ApiError(401, 'User not found in database'));
+    const claims = (req.auth as any).sessionClaims || {};
+    const email = claims?.email ?? `${clerkUserId}@clerk.user`;
+    const name  = [claims?.first_name, claims?.last_name].filter(Boolean).join(' ') || 'CraveBite User';
+
+    result = await pool.query(
+      `INSERT INTO users (clerk_user_id, name, email)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (clerk_user_id) DO UPDATE SET name = EXCLUDED.name, email = EXCLUDED.email
+       RETURNING user_id, clerk_user_id, name, email, is_admin`,
+      [clerkUserId, name, email]
+    );
   }
-  
+
   req.user = result.rows[0];
   next();
 });
