@@ -30,6 +30,17 @@ app.use('/api/menu', menuRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/stats', adminRoutes);
 
+// Temporary migration endpoint to update the production DB
+import { pool } from './config/db';
+app.get('/api/migrate', async (req, res) => {
+  try {
+    await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS clerk_user_id VARCHAR(255) UNIQUE`);
+    res.json({ success: true, message: 'Database migrated: added clerk_user_id column.' });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // Global Error Handler
 app.use(errorHandler);
 
