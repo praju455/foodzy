@@ -19,7 +19,7 @@ const SLIDES = [
 
 const TOP_FOODS = [
   { name: 'Butter Chicken Biryani', tag: '#1 Most Ordered', img: 'https://images.unsplash.com/photo-1631515243349-e0cb75fb8d3a?w=600&q=80', price: '₹350', restaurant: 'Meghana Foods', restaurantId: 3 },
-  { name: 'BBQ Smash Burger', tag: 'Chef's Pick', img: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=600&q=80', price: '₹199', restaurant: 'Burger King', restaurantId: 1 },
+  { name: 'BBQ Smash Burger', tag: "Chef's Pick", img: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=600&q=80', price: '₹199', restaurant: 'Burger King', restaurantId: 1 },
   { name: 'Wood-fired Margherita', tag: 'Crowd Favourite', img: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=600&q=80', price: '₹249', restaurant: 'Pizza Hut', restaurantId: 10 },
   { name: 'Paneer Tikka Platter', tag: 'Veg Special', img: 'https://images.unsplash.com/photo-1567158780111-e40656a2be29?w=600&q=80', price: '₹250', restaurant: 'Meghana Foods', restaurantId: 3 },
   { name: 'Choco Lava Cake', tag: 'Dessert of the Month', img: 'https://images.unsplash.com/photo-1624353365286-3f8d62daad51?w=600&q=80', price: '₹109', restaurant: 'Dominos', restaurantId: 2 },
