@@ -1,178 +1,921 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="980" viewBox="0 0 1400 980" role="img" aria-labelledby="title desc">
-  <title id="title">CraveBite Entity Relationship Diagram</title>
-  <desc id="desc">ER diagram showing users, orders, restaurants, menu items, deliveries, payments, reviews, coupons, wallet, refunds, support tickets, chatbot messages, addresses, and favourites.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1420" viewBox="0 0 2400 1420" role="img" aria-labelledby="title desc">
+  <title id="title">CraveBite Entity Relationship / Relational Schema Diagram</title>
+  <desc id="desc">A highly detailed Relational Schema and Entity Relationship Diagram for the CraveBite food delivery system, showcasing all 18 tables, physical columns, types, primary/foreign keys, and exact relationship vectors.</desc>
+  
   <defs>
-    <style>
-      .bg { fill: #0b1220; }
-      .entity { fill: #111827; stroke: #d97706; stroke-width: 2; rx: 14; }
-      .support { fill: #0f172a; stroke: #38bdf8; stroke-width: 2; rx: 14; }
-      .ops { fill: #172554; stroke: #93c5fd; stroke-width: 2; rx: 14; }
-      .title { fill: #f8fafc; font: 700 18px Inter, Arial, sans-serif; }
-      .field { fill: #cbd5e1; font: 13px Inter, Arial, sans-serif; }
-      .pk { fill: #fbbf24; font: 700 13px Inter, Arial, sans-serif; }
-      .line { stroke: #94a3b8; stroke-width: 2; fill: none; marker-end: url(#arrow); }
-      .label { fill: #e2e8f0; font: 12px Inter, Arial, sans-serif; }
-      .group { fill: none; stroke: #334155; stroke-width: 1.5; stroke-dasharray: 6 6; rx: 20; }
-      .groupText { fill: #94a3b8; font: 700 15px Inter, Arial, sans-serif; letter-spacing: .5px; }
-    </style>
-    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/>
+    <!-- Background Gradients -->
+    <radialGradient id="bgGlow" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#070a13" />
+    </radialGradient>
+
+    <!-- Header Gradients for Modules -->
+    <linearGradient id="userGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6366f1" />
+      <stop offset="100%" stop-color="#4f46e5" />
+    </linearGradient>
+    <linearGradient id="catalogGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14b8a6" />
+      <stop offset="100%" stop-color="#0d9488" />
+    </linearGradient>
+    <linearGradient id="billingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#d97706" />
+    </linearGradient>
+    <linearGradient id="orderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ec4899" />
+      <stop offset="100%" stop-color="#db2777" />
+    </linearGradient>
+    <linearGradient id="supportGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#06b6d4" />
+      <stop offset="100%" stop-color="#0891b2" />
+    </linearGradient>
+
+    <!-- Relationship Glow Filters -->
+    <filter id="glowIndigo" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+    <filter id="glowTeal" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+    <filter id="glowAmber" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+    <filter id="glowPink" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+    <filter id="glowCyan" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+
+    <!-- Markers -->
+    <marker id="dotIndigo" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6">
+      <circle cx="5" cy="5" r="3.5" fill="#818cf8" stroke="#070a13" stroke-width="1"/>
     </marker>
+    <marker id="arrowIndigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#818cf8"/>
+    </marker>
+
+    <marker id="dotTeal" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6">
+      <circle cx="5" cy="5" r="3.5" fill="#2dd4bf" stroke="#070a13" stroke-width="1"/>
+    </marker>
+    <marker id="arrowTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2dd4bf"/>
+    </marker>
+
+    <marker id="dotAmber" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6">
+      <circle cx="5" cy="5" r="3.5" fill="#fbbf24" stroke="#070a13" stroke-width="1"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+
+    <marker id="dotPink" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6">
+      <circle cx="5" cy="5" r="3.5" fill="#f472b6" stroke="#070a13" stroke-width="1"/>
+    </marker>
+    <marker id="arrowPink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f472b6"/>
+    </marker>
+
+    <marker id="dotCyan" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6">
+      <circle cx="5" cy="5" r="3.5" fill="#22d3ee" stroke="#070a13" stroke-width="1"/>
+    </marker>
+    <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee"/>
+    </marker>
+    
+    <!-- Base Stylesheet (Safe for Offline/GitHub camo rendering by using standard system stacks) -->
+    <style>
+      <![CDATA[
+      .bg { fill: url(#bgGlow); }
+      .title-text { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; font-weight: 700; fill: #ffffff; font-size: 32px; letter-spacing: -0.5px; }
+      .subtitle-text { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; font-weight: 400; fill: #94a3b8; font-size: 16px; }
+      
+      /* Module Boundaries */
+      .module-boundary { fill: #111827; fill-opacity: 0.25; stroke: #1f2937; stroke-width: 1.5; stroke-dasharray: 6 6; rx: 20px; }
+      .module-title { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; font-weight: 700; font-size: 15px; letter-spacing: 0.5px; }
+      
+      /* Card Styling */
+      .card-bg { fill: #0f172a; fill-opacity: 0.95; stroke: #334155; stroke-width: 1.5; rx: 12px; filter: drop-shadow(0 10px 15px rgba(0, 0, 0, 0.4)); }
+      .card-header-rect { rx: 12px 12px 0 0; }
+      .card-title { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; font-weight: 600; font-size: 13px; fill: #ffffff; letter-spacing: 0.2px; }
+      
+      /* Fields and Data types */
+      .field-name { font-family: ui-monospace, SFMono-Regular, SF Mono, Menlo, Monaco, Consolas, monospace; font-weight: 500; font-size: 11px; fill: #e2e8f0; }
+      .field-type { font-family: ui-monospace, SFMono-Regular, SF Mono, Menlo, Monaco, Consolas, monospace; font-weight: 400; font-size: 9px; fill: #64748b; }
+      .key-pk { fill: #fbbf24; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; font-weight: 700; font-size: 10px; }
+      .key-fk { fill: #38bdf8; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; font-weight: 700; font-size: 10px; }
+      .field-divider { stroke: #1e293b; stroke-width: 1; }
+      
+      /* Connectors */
+      .conn-indigo { stroke: #818cf8; stroke-width: 1.5; stroke-opacity: 0.65; fill: none; stroke-linecap: round; filter: url(#glowIndigo); }
+      .conn-teal { stroke: #2dd4bf; stroke-width: 1.5; stroke-opacity: 0.65; fill: none; stroke-linecap: round; filter: url(#glowTeal); }
+      .conn-amber { stroke: #fbbf24; stroke-width: 1.5; stroke-opacity: 0.65; fill: none; stroke-linecap: round; filter: url(#glowAmber); }
+      .conn-pink { stroke: #f472b6; stroke-width: 1.5; stroke-opacity: 0.65; fill: none; stroke-linecap: round; filter: url(#glowPink); }
+      .conn-cyan { stroke: #22d3ee; stroke-width: 1.5; stroke-opacity: 0.65; fill: none; stroke-linecap: round; filter: url(#glowCyan); }
+      
+      /* Legend & UI Elements */
+      .legend-bg { fill: #0b0f19; fill-opacity: 0.8; stroke: #1e293b; stroke-width: 1.5; rx: 8px; }
+      .legend-text { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; font-weight: 500; font-size: 12px; fill: #cbd5e1; }
+      ]]>
+    </style>
   </defs>
-  <rect class="bg" width="1400" height="980"/>
-  <text x="40" y="44" class="title" style="font-size:28px">CraveBite Database ER Diagram</text>
-  <text x="40" y="70" class="field">Core ordering, delivery, customer support, wallet, coupon, and admin operations tables.</text>
 
-  <rect x="25" y="100" width="780" height="470" class="group"/>
-  <text x="45" y="125" class="groupText">ORDERING CORE</text>
-  <rect x="835" y="100" width="535" height="470" class="group"/>
-  <text x="855" y="125" class="groupText">CUSTOMER ENGAGEMENT</text>
-  <rect x="25" y="610" width="1345" height="315" class="group"/>
-  <text x="45" y="635" class="groupText">OPERATIONS, PAYMENTS, SUPPORT</text>
+  <!-- Solid Background -->
+  <rect class="bg" width="100%" height="100%"/>
 
-  <g transform="translate(50 155)">
-    <rect class="entity" width="200" height="155"/>
-    <text x="16" y="30" class="title">users</text>
-    <text x="16" y="58" class="pk">PK user_id</text>
-    <text x="16" y="82" class="field">clerk_user_id</text>
-    <text x="16" y="106" class="field">name, email, phone</text>
-    <text x="16" y="130" class="field">is_admin, created_at</text>
-  </g>
-  <g transform="translate(320 155)">
-    <rect class="entity" width="210" height="155"/>
-    <text x="16" y="30" class="title">orders</text>
-    <text x="16" y="58" class="pk">PK order_id</text>
-    <text x="16" y="82" class="field">FK user_id</text>
-    <text x="16" y="106" class="field">FK restaurant_id</text>
-    <text x="16" y="130" class="field">total_amount, status</text>
-  </g>
-  <g transform="translate(595 155)">
-    <rect class="entity" width="185" height="155"/>
-    <text x="16" y="30" class="title">restaurants</text>
-    <text x="16" y="58" class="pk">PK restaurant_id</text>
-    <text x="16" y="82" class="field">name, cuisine_type</text>
-    <text x="16" y="106" class="field">rating, is_open</text>
-    <text x="16" y="130" class="field">delivery_time_mins</text>
-  </g>
-  <g transform="translate(595 365)">
-    <rect class="entity" width="185" height="160"/>
-    <text x="16" y="30" class="title">menu_items</text>
-    <text x="16" y="58" class="pk">PK item_id</text>
-    <text x="16" y="82" class="field">FK restaurant_id</text>
-    <text x="16" y="106" class="field">name, price</text>
-    <text x="16" y="130" class="field">category, is_veg</text>
-  </g>
-  <g transform="translate(320 365)">
-    <rect class="entity" width="210" height="160"/>
-    <text x="16" y="30" class="title">order_items</text>
-    <text x="16" y="58" class="pk">PK order_item_id</text>
-    <text x="16" y="82" class="field">FK order_id</text>
-    <text x="16" y="106" class="field">FK item_id</text>
-    <text x="16" y="130" class="field">quantity, unit_price</text>
+  <!-- ==================== DIAGRAM HEADER ==================== -->
+  <g id="diagram-header" transform="translate(60, 40)">
+    <text x="0" y="24" class="title-text">CRAVEBITE RELATIONAL SCHEMA DIAGRAM</text>
+    <text x="0" y="48" class="subtitle-text">Detailed physical Entity Relationship Diagram charting keys, datatypes, and integrity constraints for all 18 PostgreSQL tables.</text>
+    
+    <!-- Quick stats badge -->
+    <g transform="translate(735, 6)">
+      <rect x="0" y="0" width="140" height="30" rx="15" fill="#1e1b4b" stroke="#312e81" stroke-width="1.5"/>
+      <circle cx="20" cy="15" r="7" fill="#6366f1"/>
+      <text x="35" y="19" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#a5b4fc">18 Active Tables</text>
+    </g>
+    <g transform="translate(890, 6)">
+      <rect x="0" y="0" width="160" height="30" rx="15" fill="#0c3327" stroke="#064e3b" stroke-width="1.5"/>
+      <circle cx="20" cy="15" r="7" fill="#14b8a6"/>
+      <text x="35" y="19" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#a7f3d0">Physical Diagram</text>
+    </g>
   </g>
 
-  <g transform="translate(860 155)">
-    <rect class="support" width="220" height="150"/>
-    <text x="16" y="30" class="title">user_addresses</text>
-    <text x="16" y="58" class="pk">PK address_id</text>
-    <text x="16" y="82" class="field">FK user_id</text>
-    <text x="16" y="106" class="field">label, address_line</text>
-    <text x="16" y="130" class="field">lat, lng, is_default</text>
-  </g>
-  <g transform="translate(1120 155)">
-    <rect class="support" width="220" height="150"/>
-    <text x="16" y="30" class="title">favourites</text>
-    <text x="16" y="58" class="pk">PK favourite_id</text>
-    <text x="16" y="82" class="field">FK user_id</text>
-    <text x="16" y="106" class="field">FK restaurant_id</text>
-    <text x="16" y="130" class="field">UNIQUE user+restaurant</text>
-  </g>
-  <g transform="translate(860 365)">
-    <rect class="support" width="220" height="160"/>
-    <text x="16" y="30" class="title">reviews</text>
-    <text x="16" y="58" class="pk">PK review_id</text>
-    <text x="16" y="82" class="field">FK user_id</text>
-    <text x="16" y="106" class="field">FK restaurant_id</text>
-    <text x="16" y="130" class="field">rating, comment, photo</text>
-  </g>
-  <g transform="translate(1120 365)">
-    <rect class="support" width="220" height="160"/>
-    <text x="16" y="30" class="title">coupons</text>
-    <text x="16" y="58" class="pk">PK coupon_id</text>
-    <text x="16" y="82" class="field">code, discount_type</text>
-    <text x="16" y="106" class="field">discount, cashback</text>
-    <text x="16" y="130" class="field">active, expires_at</text>
+  <!-- ==================== VISUAL LEGEND ==================== -->
+  <g id="legend" transform="translate(1720, 30)">
+    <rect class="legend-bg" width="620" height="60" />
+    <text x="15" y="35" class="legend-text" font-weight="600" fill="#fbbf24">LEGEND:</text>
+    
+    <text x="80" y="35" class="key-pk" font-size="12">🔑 PK</text>
+    <text x="120" y="35" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#94a3b8">Primary Key</text>
+    
+    <text x="210" y="35" class="key-fk" font-size="12">🔗 FK</text>
+    <text x="250" y="35" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#94a3b8">Foreign Key</text>
+    
+    <!-- Line representation -->
+    <line x1="340" y1="31" x2="380" y2="31" stroke="#f472b6" stroke-width="2" marker-start="url(#dotPink)" marker-end="url(#arrowPink)"/>
+    <text x="390" y="35" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#cbd5e1">Foreign Key Constraint</text>
   </g>
 
-  <g transform="translate(55 670)">
-    <rect class="ops" width="195" height="155"/>
-    <text x="16" y="30" class="title">payments</text>
-    <text x="16" y="58" class="pk">PK payment_id</text>
-    <text x="16" y="82" class="field">FK order_id</text>
-    <text x="16" y="106" class="field">amount, method</text>
-    <text x="16" y="130" class="field">status, paid_at</text>
-  </g>
-  <g transform="translate(300 670)">
-    <rect class="ops" width="210" height="155"/>
-    <text x="16" y="30" class="title">deliveries</text>
-    <text x="16" y="58" class="pk">PK delivery_id</text>
-    <text x="16" y="82" class="field">FK order_id, agent_id</text>
-    <text x="16" y="106" class="field">pickup, delivered</text>
-    <text x="16" y="130" class="field">agent_lat, agent_lng</text>
-  </g>
-  <g transform="translate(560 670)">
-    <rect class="ops" width="210" height="155"/>
-    <text x="16" y="30" class="title">delivery_agents</text>
-    <text x="16" y="58" class="pk">PK agent_id</text>
-    <text x="16" y="82" class="field">name, phone</text>
-    <text x="16" y="106" class="field">vehicle, rating</text>
-    <text x="16" y="130" class="field">is_available</text>
-  </g>
-  <g transform="translate(820 670)">
-    <rect class="ops" width="220" height="155"/>
-    <text x="16" y="30" class="title">wallets</text>
-    <text x="16" y="58" class="pk">PK wallet_id</text>
-    <text x="16" y="82" class="field">UNIQUE user_id</text>
-    <text x="16" y="106" class="field">balance</text>
-    <text x="16" y="130" class="field">wallet_transactions</text>
-  </g>
-  <g transform="translate(1090 670)">
-    <rect class="ops" width="240" height="155"/>
-    <text x="16" y="30" class="title">support</text>
-    <text x="16" y="58" class="field">refund_requests</text>
-    <text x="16" y="82" class="field">support_tickets</text>
-    <text x="16" y="106" class="field">chatbot_messages</text>
-    <text x="16" y="130" class="field">coupon_redemptions</text>
+  <!-- ==================== MODULE BOUNDARIES ==================== -->
+  
+  <!-- Boundary 1: User & Catalog Area -->
+  <g id="boundary-user-catalog" transform="translate(40, 110)">
+    <rect class="module-boundary" width="750" height="880" />
+    <text x="20" y="28" class="module-title" fill="#818cf8">USER PROFILES, ADDRESSES &amp; CATALOG ENTITIES</text>
   </g>
 
-  <path class="line" d="M250 232 H320"/>
-  <text x="265" y="220" class="label">1:N</text>
-  <path class="line" d="M530 232 H595"/>
-  <text x="548" y="220" class="label">N:1</text>
-  <path class="line" d="M425 310 V365"/>
-  <text x="435" y="345" class="label">1:N</text>
-  <path class="line" d="M530 445 H595"/>
-  <text x="548" y="433" class="label">N:1</text>
-  <path class="line" d="M688 310 V365"/>
-  <text x="698" y="345" class="label">1:N</text>
-  <path class="line" d="M150 310 C150 405 150 515 860 440"/>
-  <text x="285" y="520" class="label">users write reviews</text>
-  <path class="line" d="M780 445 H860"/>
-  <text x="792" y="433" class="label">restaurant reviews</text>
-  <path class="line" d="M250 230 C520 70 900 70 970 155"/>
-  <text x="510" y="105" class="label">saved addresses</text>
-  <path class="line" d="M780 232 H1120"/>
-  <text x="910" y="220" class="label">favourites</text>
-  <path class="line" d="M425 310 C425 610 150 610 150 670"/>
-  <text x="185" y="620" class="label">order payment</text>
-  <path class="line" d="M425 310 C425 585 405 585 405 670"/>
-  <text x="430" y="615" class="label">delivery record</text>
-  <path class="line" d="M510 748 H560"/>
-  <text x="520" y="736" class="label">agent</text>
-  <path class="line" d="M250 245 C555 590 875 575 930 670"/>
-  <text x="560" y="580" class="label">wallet credits</text>
-  <path class="line" d="M530 245 C700 590 1080 590 1180 670"/>
-  <text x="890" y="600" class="label">refunds/support/chat</text>
-  <path class="line" d="M1230 525 V670"/>
-  <text x="1242" y="610" class="label">coupon usage</text>
+  <!-- Boundary 2: Orders & Payments & Logistics -->
+  <g id="boundary-orders-logistics" transform="translate(820, 110)">
+    <rect class="module-boundary" width="750" height="880" />
+    <text x="20" y="28" class="module-title" fill="#f472b6">OPERATIONS, ORDERS, LOGISTICS &amp; BILLING</text>
+  </g>
+
+  <!-- Boundary 3: Coupons, Wallets & Financials -->
+  <g id="boundary-financials" transform="translate(1600, 110)">
+    <rect class="module-boundary" width="760" height="520" />
+    <text x="20" y="28" class="module-title" fill="#fbbf24">FINANCIALS, WALLETS &amp; PROMO CAMPAIGNS</text>
+  </g>
+
+  <!-- Boundary 4: Customer Support & Intelligence -->
+  <g id="boundary-support" transform="translate(40, 1015)">
+    <rect class="module-boundary" width="2320" height="360" />
+    <text x="20" y="28" class="module-title" fill="#22d3ee">CUSTOMER RETENTION, DISPUTES &amp; INTENT RECOGNITION (AI CHAT)</text>
+  </g>
+
+
+  <!-- ==================== RELATIONSHIPS & FOREIGN KEY CONNECTIONS ==================== -->
+  <g id="relationships">
+    <!-- user_addresses.user_id -> users.user_id -->
+    <path d="M 230 450 C 230 390, 230 390, 230 350" class="conn-indigo" marker-start="url(#dotIndigo)" marker-end="url(#arrowIndigo)" />
+    
+    <!-- favourites.user_id -> users.user_id -->
+    <path d="M 180 730 C 180 600, 180 600, 180 350" class="conn-indigo" marker-start="url(#dotIndigo)" marker-end="url(#arrowIndigo)" />
+    <!-- favourites.restaurant_id -> restaurants.restaurant_id -->
+    <path d="M 280 730 C 350 730, 480 380, 480 350" class="conn-teal" marker-start="url(#dotTeal)" marker-end="url(#arrowTeal)" />
+
+    <!-- menu_items.restaurant_id -> restaurants.restaurant_id -->
+    <path d="M 580 450 C 580 390, 580 390, 580 350" class="conn-teal" marker-start="url(#dotTeal)" marker-end="url(#arrowTeal)" />
+
+    <!-- reviews.user_id -> users.user_id -->
+    <path d="M 450 770 C 350 770, 310 330, 360 330" class="conn-indigo" marker-start="url(#dotIndigo)" marker-end="url(#arrowIndigo)" />
+    <!-- reviews.restaurant_id -> restaurants.restaurant_id -->
+    <path d="M 530 750 C 530 680, 530 680, 530 350" class="conn-teal" marker-start="url(#dotTeal)" marker-end="url(#arrowTeal)" />
+
+    <!-- orders.user_id -> users.user_id -->
+    <path d="M 900 280 C 720 280, 480 280, 360 280" class="conn-indigo" marker-start="url(#dotIndigo)" marker-end="url(#arrowIndigo)" />
+    <!-- orders.restaurant_id -> restaurants.restaurant_id -->
+    <path d="M 900 310 C 820 310, 780 310, 710 310" class="conn-teal" marker-start="url(#dotTeal)" marker-end="url(#arrowTeal)" />
+
+    <!-- order_items.order_id -> orders.order_id -->
+    <path d="M 1030 510 C 1030 450, 1030 450, 1030 410" class="conn-pink" marker-start="url(#dotPink)" marker-end="url(#arrowPink)" />
+    <!-- order_items.item_id -> menu_items.item_id -->
+    <path d="M 900 560 C 820 560, 780 500, 710 500" class="conn-teal" marker-start="url(#dotTeal)" marker-end="url(#arrowTeal)" />
+
+    <!-- payments.order_id -> orders.order_id -->
+    <path d="M 1030 750 C 1030 700, 1030 700, 1030 410" class="conn-pink" marker-start="url(#dotPink)" marker-end="url(#arrowPink)" />
+
+    <!-- deliveries.order_id -> orders.order_id -->
+    <path d="M 1250 280 C 1200 280, 1200 280, 1160 280" class="conn-pink" marker-start="url(#dotPink)" marker-end="url(#arrowPink)" />
+    <!-- deliveries.agent_id -> delivery_agents.agent_id -->
+    <path d="M 1380 450 C 1380 490, 1380 490, 1380 550" class="conn-indigo" marker-start="url(#dotIndigo)" marker-end="url(#arrowIndigo)" />
+
+    <!-- wallets.user_id -> users.user_id -->
+    <path d="M 1650 170 C 1200 170, 780 230, 360 230" class="conn-indigo" marker-start="url(#dotIndigo)" marker-end="url(#arrowIndigo)" />
+    
+    <!-- wallet_transactions.user_id -> users.user_id -->
+    <path d="M 1650 400 C 1100 400, 780 200, 360 200" class="conn-indigo" marker-start="url(#dotIndigo)" marker-end="url(#arrowIndigo)" />
+
+    <!-- coupon_redemptions.coupon_id -> coupons.coupon_id -->
+    <path d="M 2080 460 C 2080 420, 2080 420, 2080 360" class="conn-amber" marker-start="url(#dotAmber)" marker-end="url(#arrowAmber)" />
+    <!-- coupon_redemptions.user_id -> users.user_id -->
+    <path d="M 1950 490 C 1500 490, 780 250, 360 250" class="conn-indigo" marker-start="url(#dotIndigo)" marker-end="url(#arrowIndigo)" />
+    <!-- coupon_redemptions.order_id -> orders.order_id -->
+    <path d="M 1950 510 C 1500 510, 1120 380, 1120 380" class="conn-pink" marker-start="url(#dotPink)" marker-end="url(#arrowPink)" />
+
+    <!-- refund_requests.order_id -> orders.order_id -->
+    <path d="M 580 1080 C 580 980, 930 900, 930 410" class="conn-pink" marker-start="url(#dotPink)" marker-end="url(#arrowPink)" />
+    <!-- refund_requests.user_id -> users.user_id -->
+    <path d="M 450 1100 C 350 1100, 300 450, 300 350" class="conn-indigo" marker-start="url(#dotIndigo)" marker-end="url(#arrowIndigo)" />
+
+    <!-- support_tickets.user_id -> users.user_id -->
+    <path d="M 1000 1100 C 500 1100, 320 450, 320 350" class="conn-indigo" marker-start="url(#dotIndigo)" marker-end="url(#arrowIndigo)" />
+    <!-- support_tickets.order_id -> orders.order_id -->
+    <path d="M 1130 1080 C 1130 920, 970 700, 970 410" class="conn-pink" marker-start="url(#dotPink)" marker-end="url(#arrowPink)" />
+
+    <!-- chatbot_messages.user_id -> users.user_id -->
+    <path d="M 1550 1100 C 600 1100, 340 450, 340 350" class="conn-indigo" marker-start="url(#dotIndigo)" marker-end="url(#arrowIndigo)" />
+    <!-- chatbot_messages.order_id -> orders.order_id -->
+    <path d="M 1680 1080 C 1680 920, 1000 700, 1000 410" class="conn-pink" marker-start="url(#dotPink)" marker-end="url(#arrowPink)" />
+  </g>
+
+  <!-- ==================== USER & CATALOG ENTITIES ==================== -->
+
+  <!-- users -->
+  <g id="table-users" transform="translate(100, 150)">
+    <rect class="card-bg" width="260" height="200" />
+    <rect width="260" height="35" class="card-header-rect" fill="url(#userGrad)" />
+    <text x="15" y="22" class="card-title">👤 users</text>
+    
+    <g transform="translate(0, 35)">
+      <line x1="0" y1="20" x2="260" y2="20" class="field-divider" />
+      <text x="15" y="14" class="key-pk">🔑</text>
+      <text x="35" y="14" class="field-name">user_id</text>
+      <text x="180" y="14" class="field-type">SERIAL</text>
+
+      <line x1="0" y1="40" x2="260" y2="40" class="field-divider" />
+      <text x="35" y="34" class="field-name">clerk_user_id</text>
+      <text x="180" y="34" class="field-type">VARCHAR</text>
+
+      <line x1="0" y1="60" x2="260" y2="60" class="field-divider" />
+      <text x="35" y="54" class="field-name">name</text>
+      <text x="180" y="54" class="field-type">VARCHAR</text>
+
+      <line x1="0" y1="80" x2="260" y2="80" class="field-divider" />
+      <text x="35" y="74" class="field-name">email</text>
+      <text x="180" y="74" class="field-type">VARCHAR</text>
+
+      <line x1="0" y1="100" x2="260" y2="100" class="field-divider" />
+      <text x="35" y="94" class="field-name">phone</text>
+      <text x="180" y="94" class="field-type">VARCHAR</text>
+
+      <line x1="0" y1="120" x2="260" y2="120" class="field-divider" />
+      <text x="35" y="114" class="field-name">address</text>
+      <text x="180" y="114" class="field-type">TEXT</text>
+
+      <line x1="0" y1="140" x2="260" y2="140" class="field-divider" />
+      <text x="35" y="134" class="field-name">is_admin</text>
+      <text x="180" y="134" class="field-type">BOOLEAN</text>
+
+      <line x1="0" y1="160" x2="260" y2="160" class="field-divider" />
+      <text x="35" y="154" class="field-name">created_at</text>
+      <text x="180" y="154" class="field-type">TIMESTAMP</text>
+    </g>
+  </g>
+
+  <!-- user_addresses -->
+  <g id="table-user-addresses" transform="translate(100, 450)">
+    <rect class="card-bg" width="260" height="180" />
+    <rect width="260" height="35" class="card-header-rect" fill="url(#userGrad)" />
+    <text x="15" y="22" class="card-title">📍 user_addresses</text>
+    
+    <g transform="translate(0, 35)">
+      <line x1="0" y1="20" x2="260" y2="20" class="field-divider" />
+      <text x="15" y="14" class="key-pk">🔑</text>
+      <text x="35" y="14" class="field-name">address_id</text>
+      <text x="180" y="14" class="field-type">SERIAL</text>
+
+      <line x1="0" y1="40" x2="260" y2="40" class="field-divider" />
+      <text x="15" y="34" class="key-fk">🔗</text>
+      <text x="35" y="34" class="field-name">user_id</text>
+      <text x="180" y="34" class="field-type">INT</text>
+
+      <line x1="0" y1="60" x2="260" y2="60" class="field-divider" />
+      <text x="35" y="54" class="field-name">label</text>
+      <text x="180" y="54" class="field-type">VARCHAR</text>
+
+      <line x1="0" y1="80" x2="260" y2="80" class="field-divider" />
+      <text x="35" y="74" class="field-name">address_line</text>
+      <text x="180" y="74" class="field-type">TEXT</text>
+
+      <line x1="0" y1="100" x2="260" y2="100" class="field-divider" />
+      <text x="35" y="94" class="field-name">lat</text>
+      <text x="180" y="94" class="field-type">DECIMAL</text>
+
+      <line x1="0" y1="120" x2="260" y2="120" class="field-divider" />
+      <text x="35" y="114" class="field-name">lng</text>
+      <text x="180" y="114" class="field-type">DECIMAL</text>
+
+      <line x1="0" y1="140" x2="260" y2="140" class="field-divider" />
+      <text x="35" y="134" class="field-name">is_default</text>
+      <text x="180" y="134" class="field-type">BOOLEAN</text>
+    </g>
+  </g>
+
+  <!-- favourites -->
+  <g id="table-favourites" transform="translate(100, 730)">
+    <rect class="card-bg" width="260" height="120" />
+    <rect width="260" height="35" class="card-header-rect" fill="url(#userGrad)" />
+    <text x="15" y="22" class="card-title">❤️ favourites</text>
+    
+    <g transform="translate(0, 35)">
+      <line x1="0" y1="20" x2="260" y2="20" class="field-divider" />
+      <text x="15" y="14" class="key-pk">🔑</text>
+      <text x="35" y="14" class="field-name">favourite_id</text>
+      <text x="180" y="14" class="field-type">SERIAL</text>
+
+      <line x1="0" y1="40" x2="260" y2="40" class="field-divider" />
+      <text x="15" y="34" class="key-fk">🔗</text>
+      <text x="35" y="34" class="field-name">user_id</text>
+      <text x="180" y="34" class="field-type">INT</text>
+
+      <line x1="0" y1="60" x2="260" y2="60" class="field-divider" />
+      <text x="15" y="54" class="key-fk">🔗</text>
+      <text x="35" y="54" class="field-name">restaurant_id</text>
+      <text x="180" y="54" class="field-type">INT</text>
+    </g>
+  </g>
+
+  <!-- restaurants -->
+  <g id="table-restaurants" transform="translate(450, 150)">
+    <rect class="card-bg" width="260" height="200" />
+    <rect width="260" height="35" class="card-header-rect" fill="url(#catalogGrad)" />
+    <text x="15" y="22" class="card-title">🏪 restaurants</text>
+    
+    <g transform="translate(0, 35)">
+      <line x1="0" y1="20" x2="260" y2="20" class="field-divider" />
+      <text x="15" y="14" class="key-pk">🔑</text>
+      <text x="35" y="14" class="field-name">restaurant_id</text>
+      <text x="180" y="14" class="field-type">SERIAL</text>
+
+      <line x1="0" y1="40" x2="260" y2="40" class="field-divider" />
+      <text x="35" y="34" class="field-name">name</text>
+      <text x="180" y="34" class="field-type">VARCHAR</text>
+
+      <line x1="0" y1="60" x2="260" y2="60" class="field-divider" />
+      <text x="35" y="54" class="field-name">cuisine_type</text>
+      <text x="180" y="54" class="field-type">VARCHAR</text>
+
+      <line x1="0" y1="80" x2="260" y2="80" class="field-divider" />
+      <text x="35" y="74" class="field-name">city</text>
+      <text x="180" y="74" class="field-type">VARCHAR</text>
+
+      <line x1="0" y1="100" x2="260" y2="100" class="field-divider" />
+      <text x="35" y="94" class="field-name">rating</text>
+      <text x="180" y="94" class="field-type">DECIMAL</text>
+
+      <line x1="0" y1="120" x2="260" y2="120" class="field-divider" />
+      <text x="35" y="114" class="field-name">delivery_time_mins</text>
+      <text x="180" y="114" class="field-type">INT</text>
+
+      <line x1="0" y1="140" x2="260" y2="140" class="field-divider" />
+      <text x="35" y="134" class="field-name">is_open</text>
+      <text x="180" y="134" class="field-type">BOOLEAN</text>
+
+      <line x1="0" y1="160" x2="260" y2="160" class="field-divider" />
+      <text x="35" y="154" class="field-name">image_url</text>
+      <text x="180" y="154" class="field-type">TEXT</text>
+    </g>
+  </g>
+
+  <!-- menu_items -->
+  <g id="table-menu-items" transform="translate(450, 450)">
+    <rect class="card-bg" width="260" height="200" />
+    <rect width="260" height="35" class="card-header-rect" fill="url(#catalogGrad)" />
+    <text x="15" y="22" class="card-title">🍳 menu_items</text>
+    
+    <g transform="translate(0, 35)">
+      <line x1="0" y1="20" x2="260" y2="20" class="field-divider" />
+      <text x="15" y="14" class="key-pk">🔑</text>
+      <text x="35" y="14" class="field-name">item_id</text>
+      <text x="180" y="14" class="field-type">SERIAL</text>
+
+      <line x1="0" y1="40" x2="260" y2="40" class="field-divider" />
+      <text x="15" y="34" class="key-fk">🔗</text>
+      <text x="35" y="34" class="field-name">restaurant_id</text>
+      <text x="180" y="34" class="field-type">INT</text>
+
+      <line x1="0" y1="60" x2="260" y2="60" class="field-divider" />
+      <text x="35" y="54" class="field-name">name</text>
+      <text x="180" y="54" class="field-type">VARCHAR</text>
+
+      <line x1="0" y1="80" x2="260" y2="80" class="field-divider" />
+      <text x="35" y="74" class="field-name">description</text>
+      <text x="180" y="74" class="field-type">TEXT</text>
+
+      <line x1="0" y1="100" x2="260" y2="100" class="field-divider" />
+      <text x="35" y="94" class="field-name">price</text>
+      <text x="180" y="94" class="field-type">DECIMAL</text>
+
+      <line x1="0" y1="120" x2="260" y2="120" class="field-divider" />
+      <text x="35" y="114" class="field-name">category</text>
+      <text x="180" y="114" class="field-type">VARCHAR</text>
+
+      <line x1="0" y1="140" x2="260" y2="140" class="field-divider" />
+      <text x="35" y="134" class="field-name">is_veg</text>
+      <text x="180" y="134" class="field-type">BOOLEAN</text>
+
+      <line x1="0" y1="160" x2="260" y2="160" class="field-divider" />
+      <text x="35" y="154" class="field-name">is_available</text>
+      <text x="180" y="154" class="field-type">BOOLEAN</text>
+    </g>
+  </g>
+
+  <!-- reviews -->
+  <g id="table-reviews" transform="translate(450, 730)">
+    <rect class="card-bg" width="260" height="180" />
+    <rect width="260" height="35" class="card-header-rect" fill="url(#catalogGrad)" />
+    <text x="15" y="22" class="card-title">⭐ reviews</text>
+    
+    <g transform="translate(0, 35)">
+      <line x1="0" y1="20" x2="260" y2="20" class="field-divider" />
+      <text x="15" y="14" class="key-pk">🔑</text>
+      <text x="35" y="14" class="field-name">review_id</text>
+      <text x="180" y="14" class="field-type">SERIAL</text>
+
+      <line x1="0" y1="40" x2="260" y2="40" class="field-divider" />
+      <text x="15" y="34" class="key-fk">🔗</text>
+      <text x="35" y="34" class="field-name">user_id</text>
+      <text x="180" y="34" class="field-type">INT</text>
+
+      <line x1="0" y1="60" x2="260" y2="60" class="field-divider" />
+      <text x="15" y="54" class="key-fk">🔗</text>
+      <text x="35" y="54" class="field-name">restaurant_id</text>
+      <text x="180" y="54" class="field-type">INT</text>
+
+      <line x1="0" y1="80" x2="260" y2="80" class="field-divider" />
+      <text x="35" y="74" class="field-name">rating</text>
+      <text x="180" y="74" class="field-type">INT</text>
+
+      <line x1="0" y1="100" x2="260" y2="100" class="field-divider" />
+      <text x="35" y="94" class="field-name">comment</text>
+      <text x="180" y="94" class="field-type">TEXT</text>
+
+      <line x1="0" y1="120" x2="260" y2="120" class="field-divider" />
+      <text x="35" y="114" class="field-name">photo_url</text>
+      <text x="180" y="114" class="field-type">TEXT</text>
+    </g>
+  </g>
+
+
+  <!-- ==================== ORDERS & LOGISTICS ==================== -->
+
+  <!-- orders -->
+  <g id="table-orders" transform="translate(900, 250)">
+    <rect class="card-bg" width="260" height="160" />
+    <rect width="260" height="35" class="card-header-rect" fill="url(#orderGrad)" />
+    <text x="15" y="22" class="card-title">📦 orders</text>
+    
+    <g transform="translate(0, 35)">
+      <line x1="0" y1="20" x2="260" y2="20" class="field-divider" />
+      <text x="15" y="14" class="key-pk">🔑</text>
+      <text x="35" y="14" class="field-name">order_id</text>
+      <text x="180" y="14" class="field-type">SERIAL</text>
+
+      <line x1="0" y1="40" x2="260" y2="40" class="field-divider" />
+      <text x="15" y="34" class="key-fk">🔗</text>
+      <text x="35" y="34" class="field-name">user_id</text>
+      <text x="180" y="34" class="field-type">INT</text>
+
+      <line x1="0" y1="60" x2="260" y2="60" class="field-divider" />
+      <text x="15" y="54" class="key-fk">🔗</text>
+      <text x="35" y="54" class="field-name">restaurant_id</text>
+      <text x="180" y="54" class="field-type">INT</text>
+
+      <line x1="0" y1="80" x2="260" y2="80" class="field-divider" />
+      <text x="35" y="74" class="field-name">total_amount</text>
+      <text x="180" y="74" class="field-type">DECIMAL</text>
+
+      <line x1="0" y1="100" x2="260" y2="100" class="field-divider" />
+      <text x="35" y="94" class="field-name">status</text>
+      <text x="180" y="94" class="field-type">order_status</text>
+
+      <line x1="0" y1="120" x2="260" y2="120" class="field-divider" />
+      <text x="35" y="114" class="field-name">created_at</text>
+      <text x="180" y="114" class="field-type">TIMESTAMP</text>
+    </g>
+  </g>
+
+  <!-- order_items -->
+  <g id="table-order-items" transform="translate(900, 510)">
+    <rect class="card-bg" width="260" height="140" />
+    <rect width="260" height="35" class="card-header-rect" fill="url(#orderGrad)" />
+    <text x="15" y="22" class="card-title">📋 order_items</text>
+    
+    <g transform="translate(0, 35)">
+      <line x1="0" y1="20" x2="260" y2="20" class="field-divider" />
+      <text x="15" y="14" class="key-pk">🔑</text>
+      <text x="35" y="14" class="field-name">order_item_id</text>
+      <text x="180" y="14" class="field-type">SERIAL</text>
+
+      <line x1="0" y1="40" x2="260" y2="40" class="field-divider" />
+      <text x="15" y="34" class="key-fk">🔗</text>
+      <text x="35" y="34" class="field-name">order_id</text>
+      <text x="180" y="34" class="field-type">INT</text>
+
+      <line x1="0" y1="60" x2="260" y2="60" class="field-divider" />
+      <text x="15" y="54" class="key-fk">🔗</text>
+      <text x="35" y="54" class="field-name">item_id</text>
+      <text x="180" y="54" class="field-type">INT</text>
+
+      <line x1="0" y1="80" x2="260" y2="80" class="field-divider" />
+      <text x="35" y="74" class="field-name">quantity</text>
+      <text x="180" y="74" class="field-type">INT</text>
+
+      <line x1="0" y1="100" x2="260" y2="100" class="field-divider" />
+      <text x="35" y="94" class="field-name">unit_price</text>
+      <text x="180" y="94" class="field-type">DECIMAL</text>
+    </g>
+  </g>
+
+  <!-- payments -->
+  <g id="table-payments" transform="translate(900, 750)">
+    <rect class="card-bg" width="260" height="140" />
+    <rect width="260" height="35" class="card-header-rect" fill="url(#orderGrad)" />
+    <text x="15" y="22" class="card-title">💳 payments</text>
+    
+    <g transform="translate(0, 35)">
+      <line x1="0" y1="20" x2="260" y2="20" class="field-divider" />
+      <text x="15" y="14" class="key-pk">🔑</text>
+      <text x="35" y="14" class="field-name">payment_id</text>
+      <text x="180" y="14" class="field-type">SERIAL</text>
+
+      <line x1="0" y1="40" x2="260" y2="40" class="field-divider" />
+      <text x="15" y="34" class="key-fk">🔗</text>
+      <text x="35" y="34" class="field-name">order_id</text>
+      <text x="180" y="34" class="field-type">INT</text>
+
+      <line x1="0" y1="60" x2="260" y2="60" class="field-divider" />
+      <text x="35" y="54" class="field-name">amount</text>
+      <text x="180" y="54" class="field-type">DECIMAL</text>
+
+      <line x1="0" y1="80" x2="260" y2="80" class="field-divider" />
+      <text x="35" y="74" class="field-name">method</text>
+      <text x="180" y="74" class="field-type">payment_method</text>
+
+      <line x1="0" y1="100" x2="260" y2="100" class="field-divider" />
+      <text x="35" y="94" class="field-name">status</text>
+      <text x="180" y="94" class="field-type">payment_status</text>
+    </g>
+  </g>
+
+  <!-- deliveries -->
+  <g id="table-deliveries" transform="translate(1250, 250)">
+    <rect class="card-bg" width="260" height="180" />
+    <rect width="260" height="35" class="card-header-rect" fill="url(#orderGrad)" />
+    <text x="15" y="22" class="card-title">📦 deliveries</text>
+    
+    <g transform="translate(0, 35)">
+      <line x1="0" y1="20" x2="260" y2="20" class="field-divider" />
+      <text x="15" y="14" class="key-pk">🔑</text>
+      <text x="35" y="14" class="field-name">delivery_id</text>
+      <text x="180" y="14" class="field-type">SERIAL</text>
+
+      <line x1="0" y1="40" x2="260" y2="40" class="field-divider" />
+      <text x="15" y="34" class="key-fk">🔗</text>
+      <text x="35" y="34" class="field-name">order_id</text>
+      <text x="180" y="34" class="field-type">INT</text>
+
+      <line x1="0" y1="60" x2="260" y2="60" class="field-divider" />
+      <text x="15" y="54" class="key-fk">🔗</text>
+      <text x="35" y="54" class="field-name">agent_id</text>
+      <text x="180" y="54" class="field-type">INT</text>
+
+      <line x1="0" y1="80" x2="260" y2="80" class="field-divider" />
+      <text x="35" y="74" class="field-name">pickup_time</text>
+      <text x="180" y="74" class="field-type">TIMESTAMP</text>
+
+      <line x1="0" y1="100" x2="260" y2="100" class="field-divider" />
+      <text x="35" y="94" class="field-name">delivered_time</text>
+      <text x="180" y="94" class="field-type">TIMESTAMP</text>
+
+      <line x1="0" y1="120" x2="260" y2="120" class="field-divider" />
+      <text x="35" y="114" class="field-name">distance_km</text>
+      <text x="180" y="114" class="field-type">DECIMAL</text>
+    </g>
+  </g>
+
+  <!-- delivery_agents -->
+  <g id="table-delivery-agents" transform="translate(1250, 550)">
+    <rect class="card-bg" width="260" height="165" />
+    <rect width="260" height="35" class="card-header-rect" fill="url(#orderGrad)" />
+    <text x="15" y="22" class="card-title">🚴 delivery_agents</text>
+    
+    <g transform="translate(0, 35)">
+      <line x1="0" y1="20" x2="260" y2="20" class="field-divider" />
+      <text x="15" y="14" class="key-pk">🔑</text>
+      <text x="35" y="14" class="field-name">agent_id</text>
+      <text x="180" y="14" class="field-type">SERIAL</text>
+
+      <line x1="0" y1="40" x2="260" y2="40" class="field-divider" />
+      <text x="35" y="34" class="field-name">name</text>
+      <text x="180" y="34" class="field-type">VARCHAR</text>
+
+      <line x1="0" y1="60" x2="260" y2="60" class="field-divider" />
+      <text x="35" y="54" class="field-name">phone</text>
+      <text x="180" y="54" class="field-type">VARCHAR</text>
+
+      <line x1="0" y1="80" x2="260" y2="80" class="field-divider" />
+      <text x="35" y="74" class="field-name">vehicle</text>
+      <text x="180" y="74" class="field-type">vehicle_type</text>
+
+      <line x1="0" y1="100" x2="260" y2="100" class="field-divider" />
+      <text x="35" y="94" class="field-name">is_available</text>
+      <text x="180" y="94" class="field-type">BOOLEAN</text>
+
+      <line x1="0" y1="120" x2="260" y2="120" class="field-divider" />
+      <text x="35" y="114" class="field-name">rating</text>
+      <text x="180" y="114" class="field-type">DECIMAL</text>
+    </g>
+  </g>
+
+
+  <!-- ==================== FINANCIALS & CAMPAIGNS ==================== -->
+
+  <!-- wallets -->
+  <g id="table-wallets" transform="translate(1650, 150)">
+    <rect class="card-bg" width="260" height="120" />
+    <rect width="260" height="35" class="card-header-rect" fill="url(#billingGrad)" />
+    <text x="15" y="22" class="card-title">💳 wallets</text>
+    
+    <g transform="translate(0, 35)">
+      <line x1="0" y1="20" x2="260" y2="20" class="field-divider" />
+      <text x="15" y="14" class="key-pk">🔑</text>
+      <text x="35" y="14" class="field-name">wallet_id</text>
+      <text x="180" y="14" class="field-type">SERIAL</text>
+
+      <line x1="0" y1="40" x2="260" y2="40" class="field-divider" />
+      <text x="15" y="34" class="key-fk">🔗</text>
+      <text x="35" y="34" class="field-name">user_id</text>
+      <text x="180" y="34" class="field-type">INT</text>
+
+      <line x1="0" y1="60" x2="260" y2="60" class="field-divider" />
+      <text x="35" y="54" class="field-name">balance</text>
+      <text x="180" y="54" class="field-type">DECIMAL</text>
+    </g>
+  </g>
+
+  <!-- wallet_transactions -->
+  <g id="table-wallet-transactions" transform="translate(1650, 350)">
+    <rect class="card-bg" width="260" height="160" />
+    <rect width="260" height="35" class="card-header-rect" fill="url(#billingGrad)" />
+    <text x="15" y="22" class="card-title">💰 wallet_transactions</text>
+    
+    <g transform="translate(0, 35)">
+      <line x1="0" y1="20" x2="260" y2="20" class="field-divider" />
+      <text x="15" y="14" class="key-pk">🔑</text>
+      <text x="35" y="14" class="field-name">transaction_id</text>
+      <text x="180" y="14" class="field-type">SERIAL</text>
+
+      <line x1="0" y1="40" x2="260" y2="40" class="field-divider" />
+      <text x="15" y="34" class="key-fk">🔗</text>
+      <text x="35" y="34" class="field-name">user_id</text>
+      <text x="180" y="34" class="field-type">INT</text>
+
+      <line x1="0" y1="60" x2="260" y2="60" class="field-divider" />
+      <text x="35" y="54" class="field-name">amount</text>
+      <text x="180" y="54" class="field-type">DECIMAL</text>
+
+      <line x1="0" y1="80" x2="260" y2="80" class="field-divider" />
+      <text x="35" y="74" class="field-name">type</text>
+      <text x="180" y="74" class="field-type">VARCHAR</text>
+
+      <line x1="0" y1="100" x2="260" y2="100" class="field-divider" />
+      <text x="35" y="94" class="field-name">reason</text>
+      <text x="180" y="94" class="field-type">TEXT</text>
+    </g>
+  </g>
+
+  <!-- coupons -->
+  <g id="table-coupons" transform="translate(1950, 150)">
+    <rect class="card-bg" width="260" height="210" />
+    <rect width="260" height="35" class="card-header-rect" fill="url(#billingGrad)" />
+    <text x="15" y="22" class="card-title">🏷️ coupons</text>
+    
+    <g transform="translate(0, 35)">
+      <line x1="0" y1="20" x2="260" y2="20" class="field-divider" />
+      <text x="15" y="14" class="key-pk">🔑</text>
+      <text x="35" y="14" class="field-name">coupon_id</text>
+      <text x="180" y="14" class="field-type">SERIAL</text>
+
+      <line x1="0" y1="40" x2="260" y2="40" class="field-divider" />
+      <text x="35" y="34" class="field-name">code</text>
+      <text x="180" y="34" class="field-type">VARCHAR</text>
+
+      <line x1="0" y1="60" x2="260" y2="60" class="field-divider" />
+      <text x="35" y="54" class="field-name">discount_type</text>
+      <text x="180" y="54" class="field-type">VARCHAR</text>
+
+      <line x1="0" y1="80" x2="260" y2="80" class="field-divider" />
+      <text x="35" y="74" class="field-name">discount_value</text>
+      <text x="180" y="74" class="field-type">DECIMAL</text>
+
+      <line x1="0" y1="100" x2="260" y2="100" class="field-divider" />
+      <text x="35" y="94" class="field-name">min_order_amount</text>
+      <text x="180" y="94" class="field-type">DECIMAL</text>
+
+      <line x1="0" y1="120" x2="260" y2="120" class="field-divider" />
+      <text x="35" y="114" class="field-name">max_discount</text>
+      <text x="180" y="114" class="field-type">DECIMAL</text>
+
+      <line x1="0" y1="140" x2="260" y2="140" class="field-divider" />
+      <text x="35" y="134" class="field-name">is_active</text>
+      <text x="180" y="134" class="field-type">BOOLEAN</text>
+
+      <line x1="0" y1="160" x2="260" y2="160" class="field-divider" />
+      <text x="35" y="154" class="field-name">expires_at</text>
+      <text x="180" y="154" class="field-type">TIMESTAMP</text>
+    </g>
+  </g>
+
+  <!-- coupon_redemptions -->
+  <g id="table-coupon-redemptions" transform="translate(1950, 460)">
+    <rect class="card-bg" width="260" height="160" />
+    <rect width="260" height="35" class="card-header-rect" fill="url(#billingGrad)" />
+    <text x="15" y="22" class="card-title">🎟️ coupon_redemptions</text>
+    
+    <g transform="translate(0, 35)">
+      <line x1="0" y1="20" x2="260" y2="20" class="field-divider" />
+      <text x="15" y="14" class="key-pk">🔑</text>
+      <text x="35" y="14" class="field-name">redemption_id</text>
+      <text x="180" y="14" class="field-type">SERIAL</text>
+
+      <line x1="0" y1="40" x2="260" y2="40" class="field-divider" />
+      <text x="15" y="34" class="key-fk">🔗</text>
+      <text x="35" y="34" class="field-name">coupon_id</text>
+      <text x="180" y="34" class="field-type">INT</text>
+
+      <line x1="0" y1="60" x2="260" y2="60" class="field-divider" />
+      <text x="15" y="54" class="key-fk">🔗</text>
+      <text x="35" y="54" class="field-name">user_id</text>
+      <text x="180" y="54" class="field-type">INT</text>
+
+      <line x1="0" y1="80" x2="260" y2="80" class="field-divider" />
+      <text x="15" y="74" class="key-fk">🔗</text>
+      <text x="35" y="74" class="field-name">order_id</text>
+      <text x="180" y="74" class="field-type">INT</text>
+
+      <line x1="0" y1="100" x2="260" y2="100" class="field-divider" />
+      <text x="35" y="94" class="field-name">discount_amount</text>
+      <text x="180" y="94" class="field-type">DECIMAL</text>
+    </g>
+  </g>
+
+
+  <!-- ==================== CUSTOMER SUPPORT & INTELLIGENCE ==================== -->
+
+  <!-- refund_requests -->
+  <g id="table-refund-requests" transform="translate(450, 1080)">
+    <rect class="card-bg" width="260" height="200" />
+    <rect width="260" height="35" class="card-header-rect" fill="url(#supportGrad)" />
+    <text x="15" y="22" class="card-title">💸 refund_requests</text>
+    
+    <g transform="translate(0, 35)">
+      <line x1="0" y1="20" x2="260" y2="20" class="field-divider" />
+      <text x="15" y="14" class="key-pk">🔑</text>
+      <text x="35" y="14" class="field-name">refund_id</text>
+      <text x="180" y="14" class="field-type">SERIAL</text>
+
+      <line x1="0" y1="40" x2="260" y2="40" class="field-divider" />
+      <text x="15" y="34" class="key-fk">🔗</text>
+      <text x="35" y="34" class="field-name">order_id</text>
+      <text x="180" y="34" class="field-type">INT</text>
+
+      <line x1="0" y1="60" x2="260" y2="60" class="field-divider" />
+      <text x="15" y="54" class="key-fk">🔗</text>
+      <text x="35" y="54" class="field-name">user_id</text>
+      <text x="180" y="34" class="field-type">INT</text>
+
+      <line x1="0" y1="80" x2="260" y2="80" class="field-divider" />
+      <text x="35" y="74" class="field-name">reason</text>
+      <text x="180" y="74" class="field-type">TEXT</text>
+
+      <line x1="0" y1="100" x2="260" y2="100" class="field-divider" />
+      <text x="35" y="94" class="field-name">items_affected</text>
+      <text x="180" y="94" class="field-type">TEXT</text>
+
+      <line x1="0" y1="120" x2="260" y2="120" class="field-divider" />
+      <text x="35" y="114" class="field-name">amount</text>
+      <text x="180" y="114" class="field-type">DECIMAL</text>
+
+      <line x1="0" y1="140" x2="260" y2="140" class="field-divider" />
+      <text x="35" y="134" class="field-name">status</text>
+      <text x="180" y="134" class="field-type">VARCHAR</text>
+
+      <line x1="0" y1="160" x2="260" y2="160" class="field-divider" />
+      <text x="35" y="154" class="field-name">created_at</text>
+      <text x="180" y="154" class="field-type">TIMESTAMP</text>
+    </g>
+  </g>
+
+  <!-- support_tickets -->
+  <g id="table-support-tickets" transform="translate(1000, 1080)">
+    <rect class="card-bg" width="260" height="200" />
+    <rect width="260" height="35" class="card-header-rect" fill="url(#supportGrad)" />
+    <text x="15" y="22" class="card-title">🎫 support_tickets</text>
+    
+    <g transform="translate(0, 35)">
+      <line x1="0" y1="20" x2="260" y2="20" class="field-divider" />
+      <text x="15" y="14" class="key-pk">🔑</text>
+      <text x="35" y="14" class="field-name">ticket_id</text>
+      <text x="180" y="14" class="field-type">SERIAL</text>
+
+      <line x1="0" y1="40" x2="260" y2="40" class="field-divider" />
+      <text x="15" y="34" class="key-fk">🔗</text>
+      <text x="35" y="34" class="field-name">user_id</text>
+      <text x="180" y="34" class="field-type">INT</text>
+
+      <line x1="0" y1="60" x2="260" y2="60" class="field-divider" />
+      <text x="15" y="54" class="key-fk">🔗</text>
+      <text x="35" y="54" class="field-name">order_id</text>
+      <text x="180" y="54" class="field-type">INT</text>
+
+      <line x1="0" y1="80" x2="260" y2="80" class="field-divider" />
+      <text x="35" y="74" class="field-name">summary</text>
+      <text x="180" y="74" class="field-type">TEXT</text>
+
+      <line x1="0" y1="100" x2="260" y2="100" class="field-divider" />
+      <text x="35" y="94" class="field-name">urgency</text>
+      <text x="180" y="94" class="field-type">VARCHAR</text>
+
+      <line x1="0" y1="120" x2="260" y2="120" class="field-divider" />
+      <text x="35" y="114" class="field-name">status</text>
+      <text x="180" y="114" class="field-type">VARCHAR</text>
+
+      <line x1="0" y1="140" x2="260" y2="140" class="field-divider" />
+      <text x="35" y="134" class="field-name">csat</text>
+      <text x="180" y="134" class="field-type">INT</text>
+
+      <line x1="0" y1="160" x2="260" y2="160" class="field-divider" />
+      <text x="35" y="154" class="field-name">created_at</text>
+      <text x="180" y="154" class="field-type">TIMESTAMP</text>
+    </g>
+  </g>
+
+  <!-- chatbot_messages -->
+  <g id="table-chatbot-messages" transform="translate(1550, 1080)">
+    <rect class="card-bg" width="260" height="180" />
+    <rect width="260" height="35" class="card-header-rect" fill="url(#supportGrad)" />
+    <text x="15" y="22" class="card-title">💬 chatbot_messages</text>
+    
+    <g transform="translate(0, 35)">
+      <line x1="0" y1="20" x2="260" y2="20" class="field-divider" />
+      <text x="15" y="14" class="key-pk">🔑</text>
+      <text x="35" y="14" class="field-name">message_id</text>
+      <text x="180" y="14" class="field-type">SERIAL</text>
+
+      <line x1="0" y1="40" x2="260" y2="40" class="field-divider" />
+      <text x="15" y="34" class="key-fk">🔗</text>
+      <text x="35" y="34" class="field-name">user_id</text>
+      <text x="180" y="34" class="field-type">INT</text>
+
+      <line x1="0" y1="60" x2="260" y2="60" class="field-divider" />
+      <text x="15" y="54" class="key-fk">🔗</text>
+      <text x="35" y="54" class="field-name">order_id</text>
+      <text x="180" y="54" class="field-type">INT</text>
+
+      <line x1="0" y1="80" x2="260" y2="80" class="field-divider" />
+      <text x="35" y="74" class="field-name">role</text>
+      <text x="180" y="74" class="field-type">VARCHAR</text>
+
+      <line x1="0" y1="100" x2="260" y2="100" class="field-divider" />
+      <text x="35" y="94" class="field-name">content</text>
+      <text x="180" y="94" class="field-type">TEXT</text>
+
+      <line x1="0" y1="120" x2="260" y2="120" class="field-divider" />
+      <text x="35" y="114" class="field-name">action</text>
+      <text x="180" y="114" class="field-type">VARCHAR</text>
+
+      <line x1="0" y1="140" x2="260" y2="140" class="field-divider" />
+      <text x="35" y="134" class="field-name">created_at</text>
+      <text x="180" y="134" class="field-type">TIMESTAMP</text>
+    </g>
+  </g>
+
 </svg>
