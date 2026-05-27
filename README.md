@@ -1,25 +1,103 @@
-# CraveBite - SQL-Based Online Food Delivery System
+# CraveBite - Online Food Delivery Platform
 
-CraveBite is a full-stack food delivery project built around a PostgreSQL database. The main purpose of the project is to show how a real food ordering system can be designed using relational tables, constraints, views, triggers, stored procedures, and SQL joins.
+CraveBite is a full-stack food delivery system inspired by modern apps such as Swiggy and Zomato. It includes a customer ordering experience, live delivery tracking, saved addresses, coupons, wallet credits, reviews, favourites, a customer care chatbot, and an admin operations dashboard.
 
-The application has a React frontend for customers and admins, an Express TypeScript backend, and a PostgreSQL database that stores users, restaurants, menus, orders, payments, deliveries, reviews, and delivery agents.
-
-## Project Highlights
-
-- Customer flow: browse restaurants, view menus, add items to cart, place orders, and track order status.
-- Admin flow: view orders, revenue, popular items, top restaurants, and operational KPIs.
-- SQL-first backend: the database contains business logic through triggers, stored procedures, enums, views, constraints, and indexes.
-- No ORM: backend queries PostgreSQL directly using the `pg` package.
-- Seeded Bangalore food delivery dataset with users, restaurants, menu items, orders, payments, deliveries, agents, and reviews.
+The project uses a SQL-first backend with PostgreSQL. There is no ORM; the Express API talks to PostgreSQL using raw `pg` queries, stored procedures, views, triggers, constraints, and indexes.
 
 ## Tech Stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | React, TypeScript, Vite, Tailwind CSS, Framer Motion, Zustand, Recharts |
-| Backend | Node.js, Express, TypeScript, JWT, Zod |
-| Database | PostgreSQL, PL/pgSQL, SQL views, triggers, stored procedures |
-| Deployment | Vercel for frontend, Render for backend and PostgreSQL |
+| Frontend | React, TypeScript, Vite, Tailwind CSS, Framer Motion, Zustand, TanStack Query, Recharts, Leaflet, Clerk |
+| Backend | Node.js, Express, TypeScript, PostgreSQL `pg`, Zod, Clerk auth |
+| Database | PostgreSQL, PL/pgSQL, views, triggers, stored procedures, SQL migrations |
+| AI support | Grok/xAI Chat Completions, Gemini `generateContent`, local fallback |
+| Deployment | Vercel frontend, Render backend and PostgreSQL |
+
+## Customer Features
+
+- Browse restaurants and menus.
+- Search by restaurant, cuisine, or dish.
+- Smart filters for open now, rating 4+, delivery under 30 minutes, and pure veg.
+- Cart checkout with UPI/card/cash/wallet style payment choices.
+- Offers and coupons with promo-code input and auto-apply best offer.
+- Free delivery and cashback support through coupon metadata.
+- Saved addresses with Home/Work/Other labels.
+- GPS autofill for checkout address.
+- Live order tracking map using Leaflet and OpenStreetMap.
+- Simulated delivery agent movement every 10 seconds.
+- Order status stepper from Placed to Delivered.
+- Order history in Profile.
+- One-tap reorder from past orders.
+- Downloadable text invoice from order history.
+- Post-delivery rating and review.
+- Review photo upload preview stored as a data URL.
+- Favourite restaurants with heart button and Favourites tab.
+- Wallet credits and wallet transaction support.
+- Floating customer care chatbot on logged-in customer pages.
+- Chatbot supports tracking, cancellation, refunds, missing/wrong item reports, reorder, reviews, address help, and live-agent escalation.
+
+## Admin Dashboard Features
+
+The admin dashboard is available at:
+
+```text
+/admin/dashboard
+```
+
+Legacy routes also redirect correctly:
+
+```text
+/dashboard
+/admin
+/admin/login
+```
+
+Admin tabs:
+
+- Overview: revenue, orders, active deliveries, users, charts, recent orders, popular items.
+- Users: registered customers.
+- All Orders: operational order list.
+- Restaurants: list restaurants, toggle open/closed, edit delivery time, manage menu items, add menu items.
+- Agents: delivery agent list, availability toggle, ratings, active order assignment.
+- Refunds: review refund requests, approve/reject, optionally credit wallet.
+- Coupons: create/expire promo codes and view usage analytics.
+- Chatbot: view bot conversation counts, escalations, and support tickets.
+
+Admin access checks both:
+
+- Clerk `publicMetadata.role = "admin"`
+- Database `users.is_admin = TRUE`
+
+If the admin dashboard redirects to the customer restaurant page, mark the user as admin in the database:
+
+```sql
+UPDATE users SET is_admin = TRUE WHERE email = 'your-email@example.com';
+```
+
+## AI Customer Care Chatbot
+
+The chatbot uses backend route:
+
+```text
+POST /api/support/chat
+```
+
+Provider priority:
+
+1. Grok/xAI if `GROK_API_KEY` is present.
+2. Gemini if `GEMINI_API_KEY` is present.
+3. Local fallback replies if neither key is configured.
+
+Supported actions:
+
+- `REQUEST_REFUND`
+- `APPLY_WALLET_CREDIT`
+- `ESCALATE_TO_AGENT`
+- `SHOW_ORDER_DETAILS`
+- `REORDER`
+
+Generated actions are logged in `chatbot_messages`. Escalations create records in `support_tickets`. Refund requests create records in `refund_requests`.
 
 ## Folder Structure
 
@@ -29,308 +107,135 @@ online food delivery/
     db/
       schema.sql
       seed.sql
+      feature_migration.sql
     src/
       config/
       middleware/
       modules/
+        addresses/
+        admin/
+        auth/
+        coupons/
+        favourites/
+        menu/
+        orders/
+        restaurants/
+        support/
+        webhooks/
       utils/
   frontend/
     public/
     src/
       api/
       components/
+      hooks/
       pages/
       store/
+      types/
 ```
 
-## Database Design
+## Database
 
-The database is the most important part of this project. It is designed as a normalized relational system where each major food delivery concept has its own table.
-
-Main database file:
+Main schema:
 
 ```text
 backend/db/schema.sql
 ```
 
-Seed data file:
+Seed data:
 
 ```text
 backend/db/seed.sql
 ```
 
-## Entity Relationship Diagram
+Incremental migration for the newest features:
 
-```mermaid
-erDiagram
-    USERS ||--o{ ORDERS : places
-    USERS ||--o{ REVIEWS : writes
-
-    RESTAURANTS ||--o{ MENU_ITEMS : has
-    RESTAURANTS ||--o{ ORDERS : receives
-    RESTAURANTS ||--o{ REVIEWS : receives
-
-    ORDERS ||--o{ ORDER_ITEMS : contains
-    MENU_ITEMS ||--o{ ORDER_ITEMS : selected_as
-
-    ORDERS ||--|| PAYMENTS : paid_by
-    ORDERS ||--o| DELIVERIES : assigned_to
-    DELIVERY_AGENTS ||--o{ DELIVERIES : handles
+```text
+backend/db/feature_migration.sql
 ```
 
-## Database Tables and Schemas
-
-### 1. `users`
-
-Stores customer account information.
-
-| Column | Type | Constraint / Purpose |
-|---|---|---|
-| `user_id` | `SERIAL` | Primary key |
-| `name` | `VARCHAR(255)` | Required customer name |
-| `email` | `VARCHAR(255)` | Unique and required |
-| `password` | `VARCHAR(255)` | Hashed password |
-| `phone` | `VARCHAR(20)` | Customer phone number |
-| `address` | `TEXT` | Delivery address |
-| `created_at` | `TIMESTAMP` | Defaults to current timestamp |
-
-### 2. `restaurants`
-
-Stores restaurant details shown in the app.
-
-| Column | Type | Constraint / Purpose |
-|---|---|---|
-| `restaurant_id` | `SERIAL` | Primary key |
-| `name` | `VARCHAR(255)` | Required restaurant name |
-| `cuisine_type` | `VARCHAR(100)` | Cuisine category |
-| `city` | `VARCHAR(100)` | Restaurant city |
-| `rating` | `DECIMAL(3,2)` | Defaults to `0`; updated by review trigger |
-| `delivery_time_mins` | `INT` | Estimated delivery time |
-| `is_open` | `BOOLEAN` | Defaults to `TRUE` |
-| `image_url` | `TEXT` | Restaurant image |
-
-### 3. `menu_items`
-
-Stores food items that belong to restaurants.
-
-| Column | Type | Constraint / Purpose |
-|---|---|---|
-| `item_id` | `SERIAL` | Primary key |
-| `restaurant_id` | `INT` | Foreign key to `restaurants.restaurant_id`, cascade delete |
-| `name` | `VARCHAR(255)` | Required item name |
-| `description` | `TEXT` | Item description |
-| `price` | `DECIMAL(10,2)` | Required item price |
-| `category` | `VARCHAR(100)` | Food category |
-| `is_veg` | `BOOLEAN` | Defaults to `TRUE` |
-| `is_available` | `BOOLEAN` | Defaults to `TRUE` |
-| `image_url` | `TEXT` | Item image |
-
-### 4. `orders`
-
-Stores order headers and current status.
-
-| Column | Type | Constraint / Purpose |
-|---|---|---|
-| `order_id` | `SERIAL` | Primary key |
-| `user_id` | `INT` | Foreign key to `users.user_id`, cascade delete |
-| `restaurant_id` | `INT` | Foreign key to `restaurants.restaurant_id`, cascade delete |
-| `total_amount` | `DECIMAL(10,2)` | Required order total |
-| `status` | `order_status` | Defaults to `Placed` |
-| `created_at` | `TIMESTAMP` | Defaults to current timestamp |
-
-### 5. `order_items`
-
-Stores the items inside each order. This table solves the many-to-many relationship between `orders` and `menu_items`.
-
-| Column | Type | Constraint / Purpose |
-|---|---|---|
-| `order_item_id` | `SERIAL` | Primary key |
-| `order_id` | `INT` | Foreign key to `orders.order_id`, cascade delete |
-| `item_id` | `INT` | Foreign key to `menu_items.item_id`, cascade delete |
-| `quantity` | `INT` | Required, must be greater than `0` |
-| `unit_price` | `DECIMAL(10,2)` | Price captured at order time |
-
-### 6. `delivery_agents`
-
-Stores delivery partner details.
-
-| Column | Type | Constraint / Purpose |
-|---|---|---|
-| `agent_id` | `SERIAL` | Primary key |
-| `name` | `VARCHAR(255)` | Required agent name |
-| `phone` | `VARCHAR(20)` | Agent phone number |
-| `vehicle` | `vehicle_type` | Bike, Bicycle, or Scooter |
-| `is_available` | `BOOLEAN` | Defaults to `TRUE` |
-| `rating` | `DECIMAL(3,2)` | Agent rating |
-
-### 7. `deliveries`
-
-Stores delivery assignment and timing details.
-
-| Column | Type | Constraint / Purpose |
-|---|---|---|
-| `delivery_id` | `SERIAL` | Primary key |
-| `order_id` | `INT` | Unique foreign key to `orders.order_id`, cascade delete |
-| `agent_id` | `INT` | Foreign key to `delivery_agents.agent_id`, set null on delete |
-| `pickup_time` | `TIMESTAMP` | Pickup timestamp |
-| `delivered_time` | `TIMESTAMP` | Delivery completion timestamp |
-| `distance_km` | `DECIMAL(5,2)` | Delivery distance |
-
-### 8. `reviews`
-
-Stores customer reviews for restaurants.
-
-| Column | Type | Constraint / Purpose |
-|---|---|---|
-| `review_id` | `SERIAL` | Primary key |
-| `user_id` | `INT` | Foreign key to `users.user_id`, cascade delete |
-| `restaurant_id` | `INT` | Foreign key to `restaurants.restaurant_id`, cascade delete |
-| `rating` | `INT` | Must be between `1` and `5` |
-| `comment` | `TEXT` | Review text |
-| `created_at` | `TIMESTAMP` | Defaults to current timestamp |
-
-### 9. `payments`
-
-Stores one payment record for each order.
-
-| Column | Type | Constraint / Purpose |
-|---|---|---|
-| `payment_id` | `SERIAL` | Primary key |
-| `order_id` | `INT` | Unique foreign key to `orders.order_id`, cascade delete |
-| `amount` | `DECIMAL(10,2)` | Required payment amount |
-| `method` | `payment_method` | UPI, Card, Cash, or Wallet |
-| `status` | `payment_status` | Defaults to `Pending` |
-| `paid_at` | `TIMESTAMP` | Payment completion time |
-
-## SQL Enums
-
-| Enum | Values |
-|---|---|
-| `order_status` | `Placed`, `Confirmed`, `Preparing`, `Out for Delivery`, `Delivered`, `Cancelled` |
-| `vehicle_type` | `Bike`, `Bicycle`, `Scooter` |
-| `payment_method` | `UPI`, `Card`, `Cash`, `Wallet` |
-| `payment_status` | `Pending`, `Success`, `Failed` |
-
-## SQL Relationships
-
-| Relationship | Meaning |
-|---|---|
-| `users` -> `orders` | One user can place many orders |
-| `users` -> `reviews` | One user can write many reviews |
-| `restaurants` -> `menu_items` | One restaurant has many menu items |
-| `restaurants` -> `orders` | One restaurant can receive many orders |
-| `restaurants` -> `reviews` | One restaurant can receive many reviews |
-| `orders` -> `order_items` | One order can contain many items |
-| `menu_items` -> `order_items` | One menu item can appear in many orders |
-| `orders` -> `payments` | One order has one payment record |
-| `orders` -> `deliveries` | One order can have one delivery record |
-| `delivery_agents` -> `deliveries` | One delivery agent can handle many deliveries |
-
-## SQL Views
-
-### `top_restaurants_view`
-
-Ranks restaurants by rating and review count.
-
-Used for:
-
-- Showing top-rated restaurants.
-- Combining restaurant details with review count.
-- Demonstrating `RANK()` and `GROUP BY`.
-
-### `popular_items_view`
-
-Shows the top-selling menu items based on order quantities.
-
-Used for:
-
-- Admin analytics.
-- Understanding which dishes sell most.
-- Demonstrating joins between `menu_items`, `order_items`, and `restaurants`.
-
-### `order_summary_view`
-
-Creates a readable order report by joining users, restaurants, orders, and payments.
-
-Used for:
-
-- Admin order table.
-- Reporting order status and payment status together.
-- Avoiding repeated joins in backend code.
-
-## SQL Triggers
-
-### `after_review_insert`
-
-Runs the `update_restaurant_rating()` function after a review is inserted.
-
-What it does:
-
-- Finds the average rating for the reviewed restaurant.
-- Updates `restaurants.rating` automatically.
-- Keeps restaurant ratings accurate without manual backend calculation.
-
-### `after_order_delivered`
-
-Runs the `update_agent_availability()` function when an order status changes.
-
-What it does:
-
-- If an order becomes `Delivered`, the assigned delivery agent becomes available again.
-- Updates the delivery completion time.
-- Keeps delivery agent availability consistent with order status.
-
-## Stored Procedures
-
-### `place_order(p_user_id, p_restaurant_id, p_items, p_order_id)`
-
-Creates an order from a JSON array of items.
-
-Example item payload:
-
-```json
-[
-  { "item_id": 1, "quantity": 2, "unit_price": 150.00 },
-  { "item_id": 4, "quantity": 1, "unit_price": 90.00 }
-]
-```
-
-What the procedure does:
-
-- Calculates total amount from quantity and unit price.
-- Inserts a row into `orders`.
-- Inserts rows into `order_items`.
-- Creates a pending payment row.
-- Returns the generated order id.
-
-### `assign_delivery(p_order_id)`
-
-Assigns an available delivery agent to an order.
-
-What the procedure does:
-
-- Selects an available delivery agent.
-- Inserts a row into `deliveries`.
-- Marks the agent as unavailable.
-- Updates order status to `Out for Delivery`.
-- Throws an error if no delivery agent is available.
-
-## Indexes and Constraints
-
-| Object | Purpose |
-|---|---|
-| `idx_orders_user_id` | Speeds up customer order history queries |
-| `idx_orders_status` | Speeds up admin status filtering |
-| `idx_menu_items_restaurant_id` | Speeds up menu lookup by restaurant |
-| `UNIQUE users.email` | Prevents duplicate accounts |
-| `CHECK order_items.quantity > 0` | Prevents invalid order quantities |
-| `CHECK reviews.rating BETWEEN 1 AND 5` | Keeps ratings valid |
-| `UNIQUE deliveries.order_id` | Allows only one delivery per order |
-| `UNIQUE payments.order_id` | Allows only one payment per order |
+### Main Tables
+
+- `users`
+- `restaurants`
+- `menu_items`
+- `orders`
+- `order_items`
+- `delivery_agents`
+- `deliveries`
+- `reviews`
+- `payments`
+- `user_addresses`
+- `favourites`
+- `coupons`
+- `coupon_redemptions`
+- `wallets`
+- `wallet_transactions`
+- `refund_requests`
+- `support_tickets`
+- `chatbot_messages`
+
+### Important Views
+
+- `top_restaurants_view`
+- `popular_items_view`
+- `order_summary_view`
+
+### Important Stored Procedures
+
+- `place_order(...)`
+- `assign_delivery(...)`
+
+### Important Triggers
+
+- `after_review_insert`: recalculates restaurant rating after review insert/update.
+- `after_order_delivered`: marks delivery agent available when an order becomes Delivered.
 
 ## Local Setup
 
-### 1. Create and seed the database
+### 1. Install dependencies
+
+```bash
+cd "/Users/venkat/Desktop/online food delivery/backend"
+npm install
+
+cd "/Users/venkat/Desktop/online food delivery/frontend"
+npm install
+```
+
+### 2. Create backend environment
+
+Create `backend/.env`:
+
+```env
+NODE_ENV=development
+PORT=5001
+
+DB_USER=postgres
+DB_PASSWORD=postgres
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=food_delivery
+
+JWT_SECRET=change-this-local-secret
+REFRESH_TOKEN_SECRET=change-this-refresh-secret
+
+# Optional AI providers for chatbot
+GROK_API_KEY=
+GROK_MODEL=grok-3-mini
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-2.5-flash
+```
+
+For Render or any hosted PostgreSQL, you can use:
+
+```env
+DATABASE_URL=your_postgres_url
+```
+
+### 3. Create and seed database
+
+Fresh local DB:
 
 ```bash
 createdb food_delivery
@@ -338,27 +243,33 @@ psql -d food_delivery -f backend/db/schema.sql
 psql -d food_delivery -f backend/db/seed.sql
 ```
 
-### 2. Configure backend environment
-
-Create `backend/.env`:
-
-```env
-NODE_ENV=development
-PORT=5001
-DB_USER=postgres
-DB_PASSWORD=postgres
-DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=food_delivery
-JWT_SECRET=change-this-local-secret
-REFRESH_TOKEN_SECRET=change-this-refresh-secret
-```
-
-### 3. Run backend
+Apply latest feature migration:
 
 ```bash
-cd backend
-npm install
+cd "/Users/venkat/Desktop/online food delivery"
+
+set -a
+source backend/.env
+set +a
+
+PGPASSWORD="$DB_PASSWORD" psql \
+  -h "${DB_HOST:-localhost}" \
+  -p "${DB_PORT:-5432}" \
+  -U "${DB_USER:-postgres}" \
+  -d "${DB_NAME:-food_delivery}" \
+  -f backend/db/feature_migration.sql
+```
+
+If using `DATABASE_URL`:
+
+```bash
+psql "$DATABASE_URL" -f backend/db/feature_migration.sql
+```
+
+### 4. Run backend
+
+```bash
+cd "/Users/venkat/Desktop/online food delivery/backend"
 npm run dev
 ```
 
@@ -368,7 +279,7 @@ Backend runs on:
 http://localhost:5001
 ```
 
-### 4. Run frontend
+### 5. Run frontend
 
 Create `frontend/.env`:
 
@@ -376,11 +287,10 @@ Create `frontend/.env`:
 VITE_API_URL=http://localhost:5001/api
 ```
 
-Then run:
+Run:
 
 ```bash
-cd frontend
-npm install
+cd "/Users/venkat/Desktop/online food delivery/frontend"
 npm run dev
 ```
 
@@ -390,46 +300,113 @@ Frontend runs on:
 http://localhost:5173
 ```
 
-## Demo Access
+Open:
 
-Admin login:
+```text
+http://localhost:5173/restaurants
+http://localhost:5173/admin/dashboard
+```
+
+## Useful Commands
+
+Backend build:
+
+```bash
+cd backend
+npm run build
+```
+
+Frontend build:
+
+```bash
+cd frontend
+npm run build
+```
+
+Run both dev servers in separate terminals:
+
+```bash
+cd "/Users/venkat/Desktop/online food delivery/backend"
+npm run dev
+```
+
+```bash
+cd "/Users/venkat/Desktop/online food delivery/frontend"
+npm run dev
+```
+
+## Demo Admin Access
+
+Seeded admin:
 
 ```text
 Email: admin@cravebite.com
 Password: admin123
 ```
 
-Seeded customer users use:
+If using Clerk login, make sure the signed-in user has admin access:
 
-```text
-Password: password123
+```sql
+UPDATE users SET is_admin = TRUE WHERE email = 'your-email@example.com';
 ```
 
-Example seeded customer:
+## API Routes Added
 
-```text
-rahul@example.com
-```
+Customer:
 
-## Deployment Plan: Render Backend + PostgreSQL
+- `GET /api/addresses`
+- `POST /api/addresses`
+- `DELETE /api/addresses/:id`
+- `PATCH /api/addresses/:id/set-default`
+- `GET /api/favourites`
+- `POST /api/favourites/:restaurantId`
+- `DELETE /api/favourites/:restaurantId`
+- `GET /api/coupons`
+- `POST /api/coupons/apply`
+- `POST /api/coupons/best`
+- `POST /api/support/chat`
+- `GET /api/support/wallet`
+- `POST /api/support/refunds`
+- `GET /api/orders/:id/location`
+- `GET /api/orders/:id/items`
+- `POST /api/restaurants/reviews`
+- `GET /api/restaurants/search`
 
-Use Render for the backend API and PostgreSQL database.
+Admin:
 
-### Step 1: Create PostgreSQL on Render
+- `GET /api/admin/restaurants`
+- `PATCH /api/admin/restaurants/:id/toggle`
+- `PATCH /api/admin/restaurants/:id`
+- `GET /api/admin/restaurants/:id/menu`
+- `POST /api/admin/restaurants/:id/menu`
+- `PATCH /api/admin/menu-items/:id`
+- `PATCH /api/admin/menu-items/:id/toggle`
+- `GET /api/admin/agents`
+- `PATCH /api/admin/agents/:id/toggle`
+- `GET /api/admin/refunds`
+- `PATCH /api/admin/refunds/:id`
+- `GET /api/admin/coupons`
+- `POST /api/admin/coupons`
+- `PATCH /api/admin/coupons/:id/toggle`
+- `GET /api/admin/chatbot`
+- `GET /api/admin/analytics/advanced`
+- `GET /api/admin/analytics/orders.csv`
 
-1. Go to Render dashboard.
-2. Create a new PostgreSQL database.
-3. Copy the external database URL.
-4. Load the SQL files into the Render database:
+## Deployment: Render Backend + PostgreSQL
+
+### 1. Create PostgreSQL on Render
+
+1. Create a Render PostgreSQL database.
+2. Copy the external database URL.
+3. Load schema, seed, and migration:
 
 ```bash
 psql "YOUR_RENDER_DATABASE_URL" -f backend/db/schema.sql
 psql "YOUR_RENDER_DATABASE_URL" -f backend/db/seed.sql
+psql "YOUR_RENDER_DATABASE_URL" -f backend/db/feature_migration.sql
 ```
 
-### Step 2: Create backend web service on Render
-
-Use these settings:
+### 2. Create backend web service
 
 | Setting | Value |
 |---|---|
@@ -438,7 +415,7 @@ Use these settings:
 | Start command | `npm start` |
 | Runtime | Node |
 
-### Step 3: Add backend environment variables on Render
+### 3. Render environment variables
 
 ```env
 NODE_ENV=production
@@ -446,31 +423,19 @@ PORT=10000
 DATABASE_URL=your_render_postgres_external_database_url
 JWT_SECRET=use-a-long-random-secret
 REFRESH_TOKEN_SECRET=use-another-long-random-secret
-JWT_EXPIRES_IN=1h
-REFRESH_TOKEN_EXPIRES_IN=7d
+GROK_API_KEY=optional_grok_key
+GROK_MODEL=grok-3-mini
+GEMINI_API_KEY=optional_gemini_key
+GEMINI_MODEL=gemini-2.5-flash
 ```
 
-Notes:
-
-- The backend supports `DATABASE_URL` for Render deployment.
-- SSL is enabled automatically when `NODE_ENV=production`.
-- Redis is optional. If `REDIS_URL` is not configured, the server continues without Redis.
-
-### Step 4: Confirm backend health
-
-After deployment, check that the API URL is reachable:
+Check:
 
 ```text
 https://your-render-service.onrender.com/api/restaurants
 ```
 
-## Deployment Plan: Vercel Frontend
-
-Use Vercel for the React frontend.
-
-### Step 1: Import project into Vercel
-
-Use these settings:
+## Deployment: Vercel Frontend
 
 | Setting | Value |
 |---|---|
@@ -480,52 +445,30 @@ Use these settings:
 | Output directory | `dist` |
 | Install command | `npm install` |
 
-### Step 2: Add frontend environment variable
+Frontend env:
 
 ```env
 VITE_API_URL=https://your-render-service.onrender.com/api
 ```
 
-### Step 3: Deploy
+## Common Issues
 
-Deploy the frontend after the backend URL is ready. This prevents frontend API calls from pointing to localhost.
-
-### Step 4: Verify routes
-
-Open:
-
-```text
-https://your-vercel-app.vercel.app
-```
-
-Test:
-
-- Landing page loads.
-- Restaurant list loads from Render API.
-- Login works.
-- Cart and order flow work.
-- Admin dashboard loads after admin login.
-
-## Common Deployment Errors and Fixes
-
-| Error | Cause | Fix |
+| Problem | Cause | Fix |
 |---|---|---|
-| Frontend calls localhost | Missing `VITE_API_URL` on Vercel | Set `VITE_API_URL` to Render API URL and redeploy |
-| Database connection fails | Wrong database URL or missing SSL | Use Render PostgreSQL external URL and `NODE_ENV=production` |
-| Tables do not exist | Schema was not loaded into production database | Run `schema.sql`, then `seed.sql` with `psql` |
-| Admin dashboard has no data | Seed file not loaded | Run `backend/db/seed.sql` |
-| Build fails on Render | Wrong root directory | Set root directory to `backend` |
-| Build fails on Vercel | Wrong root directory | Set root directory to `frontend` |
+| Admin goes to restaurants page | User is not admin or login redirect was not using admin URL | Visit `/admin/dashboard` and ensure `users.is_admin = TRUE` or Clerk role is admin |
+| `database "venkat" does not exist` | `DATABASE_URL` was empty, so `psql` used your Mac username | Use the `PGPASSWORD ... psql -h ... -d food_delivery` command |
+| Tables missing after pull | Migration not applied | Run `backend/db/feature_migration.sql` |
+| Chatbot gives fallback replies only | No AI API keys configured | Set `GROK_API_KEY` or `GEMINI_API_KEY` in backend env |
+| Frontend calls localhost in production | Missing Vercel env | Set `VITE_API_URL` to the Render backend URL |
+| Vite port busy | Another frontend server is running | Use the alternate URL Vite prints, such as `5174` |
 
 ## Why This Is a SQL Project
 
-This project is not just a CRUD app. The database handles important business rules:
+CraveBite is not just frontend screens around mock data. PostgreSQL owns core business state:
 
-- Ratings are recalculated automatically with triggers.
-- Delivery agents are released automatically when orders are delivered.
-- Orders can be created through a stored procedure.
-- Admin analytics use SQL views and joins.
-- Enums keep statuses and payment methods valid.
-- Constraints prevent invalid quantities and ratings.
-
-That makes the PostgreSQL schema the core of the system, while the backend and frontend act as layers around it.
+- Orders, payments, deliveries, agents, restaurants, menus, coupons, wallet credits, support tickets, and reviews live in normalized tables.
+- Stored procedures create orders and assign delivery agents.
+- Triggers recalculate ratings and release delivery agents.
+- Views power admin reports and order summaries.
+- Constraints protect order quantities, ratings, one-review-per-user-per-restaurant, one payment per order, and one delivery per order.
+- The backend remains explicit and readable with raw SQL instead of ORM abstractions.
