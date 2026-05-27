@@ -22,7 +22,7 @@ const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
   return children;
 };
 
-// Protect admin routes — redirect to home if not logged in as admin
+// Protect admin routes without falling back into customer pages.
 const AdminRoute = ({ children }: { children: JSX.Element }) => {
   const { user, isLoaded, isSignedIn } = useUser();
   const location = useLocation();
@@ -38,11 +38,23 @@ const AdminRoute = ({ children }: { children: JSX.Element }) => {
   });
 
   if (!isLoaded) return <div className="flex justify-center items-center h-screen">Loading...</div>;
-  if (!isSignedIn) return <Navigate to={`/login?redirect_url=${encodeURIComponent(location.pathname)}`} />;
+  if (!isSignedIn) return <Navigate to={`/admin/login?redirect_url=${encodeURIComponent(location.pathname)}`} />;
   if (!clerkIsAdmin && userLoading) return <div className="flex justify-center items-center h-screen">Checking admin access...</div>;
   
   if (!clerkIsAdmin && !currentUser?.is_admin) {
-    return <Navigate to="/restaurants" />;
+    return (
+      <div className="min-h-screen flex items-center justify-center px-4">
+        <div className="glass-card max-w-md w-full p-8 text-center space-y-4">
+          <h1 className="text-2xl font-bold">Admin access required</h1>
+          <p style={{ color: 'var(--text-secondary)' }}>
+            You are signed in, but this account is not marked as an admin yet.
+          </p>
+          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+            Set Clerk publicMetadata.role to admin or set users.is_admin = TRUE for this email in PostgreSQL.
+          </p>
+        </div>
+      </div>
+    );
   }
   return children;
 };
@@ -58,8 +70,25 @@ function LoginPage() {
   );
 }
 
+function AdminLoginPage() {
+  const [searchParams] = useSearchParams();
+  const redirectUrl = searchParams.get('redirect_url') || '/admin/dashboard';
+
+  return (
+    <div className="flex justify-center items-center min-h-screen bg-gray-50 dark:bg-gray-900 w-full absolute top-0 left-0">
+      <SignIn
+        routing="path"
+        path="/admin/login"
+        signUpUrl="/register"
+        forceRedirectUrl={redirectUrl}
+        fallbackRedirectUrl={redirectUrl}
+      />
+    </div>
+  );
+}
+
 // Pages that should NOT show the Navbar (full-screen layouts)
-const NO_NAVBAR_PATHS = ['/', '/login', '/register'];
+const NO_NAVBAR_PATHS = ['/', '/login', '/register', '/admin/login'];
 
 function Layout({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation();
@@ -111,6 +140,7 @@ function App() {
           } />
 
           {/* ── Admin routes ── */}
+          <Route path="/admin/login/*" element={<AdminLoginPage />} />
           <Route path="/admin/dashboard" element={
             <AdminRoute>
               <div className="container mx-auto px-4 py-8 pt-24">
@@ -122,7 +152,6 @@ function App() {
           {/* Legacy redirects */}
           <Route path="/dashboard" element={<Navigate to="/admin/dashboard" />} />
           <Route path="/admin" element={<Navigate to="/admin/dashboard" />} />
-          <Route path="/admin/login" element={<Navigate to="/login?redirect_url=%2Fadmin%2Fdashboard" />} />
         </Routes>
       </Layout>
     </Router>
