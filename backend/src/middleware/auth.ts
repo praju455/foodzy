@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { ClerkExpressRequireAuth, StrictAuthProp } from '@clerk/clerk-sdk-node';
+import { ClerkExpressRequireAuth, StrictAuthProp, clerkClient } from '@clerk/clerk-sdk-node';
 import { ApiError } from '../utils/ApiError';
 import { pool } from '../config/db';
 import { asyncHandler } from '../utils/asyncHandler';
@@ -74,19 +74,28 @@ export const authenticate = (req: Request, res: Response, next: NextFunction) =>
 };
 
 export const adminOnly = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
-  // Clerk puts publicMetadata in the JWT under several possible paths depending on
-  // the JWT template configuration. Check all known paths to be safe.
-  const claims = (req.auth as any)?.sessionClaims ?? {};
-  const clerkRole =
-    claims?.metadata?.role ||           // custom JWT template: metadata.role
-    claims?.public_metadata?.role ||     // default Clerk JWT: public_metadata.role
-    claims?.publicMetadata?.role;        // camelCase variant
+  // Fetch publicMetadata directly from Clerk API — more reliable than JWT claims
+  // because Clerk doesn't include publicMetadata in JWT by default.
+  try {
+    const clerkUser = await clerkClient.users.getUser(req.auth.userId);
+    const isClerkAdmin = clerkUser.publicMetadata?.role === 'admin';
+    const isDbAdmin = req.user?.is_admin;
 
-  const isDbAdmin = req.user?.is_admin;
-
-  if (clerkRole === 'admin' || isDbAdmin) {
-    return next();
+    if (isClerkAdmin || isDbAdmin) {
+      // If Clerk says admin but DB doesn't yet, sync it
+      if (isClerkAdmin && !isDbAdmin) {
+        await pool.query(
+          'UPDATE users SET is_admin = TRUE WHERE clerk_user_id = $1',
+          [req.auth.userId]
+        );
+      }
+      return next();
+    }
+  } catch (_) {
+    // Fallback to DB check if Clerk API fails
+    if (req.user?.is_admin) return next();
   }
 
   return next(new ApiError(403, 'Admin access required'));
 });
+
