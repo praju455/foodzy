@@ -58,13 +58,19 @@ export const authenticate = (req: Request, res: Response, next: NextFunction) =>
 };
 
 export const adminOnly = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
-  // We can check Clerk metadata, or our SQL column. We check both to be safe.
-  const clerkRole = (req.auth as any)?.sessionClaims?.metadata?.role;
+  // Clerk puts publicMetadata in the JWT under several possible paths depending on
+  // the JWT template configuration. Check all known paths to be safe.
+  const claims = (req.auth as any)?.sessionClaims ?? {};
+  const clerkRole =
+    claims?.metadata?.role ||           // custom JWT template: metadata.role
+    claims?.public_metadata?.role ||     // default Clerk JWT: public_metadata.role
+    claims?.publicMetadata?.role;        // camelCase variant
+
   const isDbAdmin = req.user?.is_admin;
-  
+
   if (clerkRole === 'admin' || isDbAdmin) {
     return next();
   }
-  
+
   return next(new ApiError(403, 'Admin access required'));
 });
