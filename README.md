@@ -120,9 +120,14 @@ online food delivery/
         menu/
         orders/
         restaurants/
-        support/
-        webhooks/
+      support/
+      webhooks/
       utils/
+  docs/
+    diagrams/
+      architecture_diagram.svg
+      database_hierarchy.svg
+      er_diagram.svg
   frontend/
     public/
     src/
@@ -133,6 +138,22 @@ online food delivery/
       store/
       types/
 ```
+
+## Visual Diagrams
+
+These diagrams are committed as repo image assets so they render on GitHub and can be reused in reports or presentations.
+
+### Application Architecture
+
+![CraveBite architecture](docs/diagrams/architecture_diagram.svg)
+
+### Database Hierarchy
+
+![CraveBite database hierarchy](docs/diagrams/database_hierarchy.svg)
+
+### Entity Relationship Diagram
+
+![CraveBite ER diagram](docs/diagrams/er_diagram.svg)
 
 ## Database
 
@@ -152,6 +173,110 @@ Incremental migration for the newest features:
 
 ```text
 backend/db/feature_migration.sql
+```
+
+## SQL Feature Breakdown
+
+CraveBite is intentionally SQL-heavy. The database does more than store rows; it enforces data integrity, powers analytics, and coordinates order fulfilment.
+
+### SQL Files
+
+| File | Purpose |
+|---|---|
+| `backend/db/schema.sql` | Full schema for a clean database: enums, tables, constraints, indexes, triggers, views, and stored procedures |
+| `backend/db/seed.sql` | Bangalore demo data for users, restaurants, menu items, agents, orders, payments, deliveries, and reviews |
+| `backend/db/feature_migration.sql` | Incremental migration for live tracking, addresses, favourites, coupons, wallet, refunds, support tickets, chatbot logs, and review photos |
+
+### SQL Enums
+
+| Enum | Values | Used by |
+|---|---|---|
+| `order_status` | `Placed`, `Confirmed`, `Preparing`, `Out for Delivery`, `Delivered`, `Cancelled` | `orders.status` |
+| `vehicle_type` | `Bike`, `Bicycle`, `Scooter` | `delivery_agents.vehicle` |
+| `payment_method` | `UPI`, `Card`, `Cash`, `Wallet` | `payments.method` |
+| `payment_status` | `Pending`, `Success`, `Failed` | `payments.status` |
+
+### ER Diagram Source
+
+GitHub renders this Mermaid ER source directly. The SVG asset above is a hand-crafted image version committed to `docs/diagrams/er_diagram.svg`.
+
+```mermaid
+erDiagram
+    USERS ||--o{ ORDERS : places
+    USERS ||--o{ USER_ADDRESSES : saves
+    USERS ||--o{ REVIEWS : writes
+    USERS ||--o{ FAVOURITES : hearts
+    USERS ||--|| WALLETS : owns
+    USERS ||--o{ WALLET_TRANSACTIONS : receives
+    USERS ||--o{ REFUND_REQUESTS : raises
+    USERS ||--o{ SUPPORT_TICKETS : opens
+    USERS ||--o{ CHATBOT_MESSAGES : sends
+
+    RESTAURANTS ||--o{ MENU_ITEMS : has
+    RESTAURANTS ||--o{ ORDERS : receives
+    RESTAURANTS ||--o{ REVIEWS : receives
+    RESTAURANTS ||--o{ FAVOURITES : favourited_as
+
+    ORDERS ||--o{ ORDER_ITEMS : contains
+    MENU_ITEMS ||--o{ ORDER_ITEMS : selected_as
+
+    ORDERS ||--|| PAYMENTS : paid_by
+    ORDERS ||--o| DELIVERIES : assigned_to
+    DELIVERY_AGENTS ||--o{ DELIVERIES : handles
+
+    COUPONS ||--o{ COUPON_REDEMPTIONS : redeemed_as
+    USERS ||--o{ COUPON_REDEMPTIONS : redeems
+    ORDERS ||--o{ COUPON_REDEMPTIONS : applies_to
+
+    ORDERS ||--o{ REFUND_REQUESTS : refund_for
+    ORDERS ||--o{ SUPPORT_TICKETS : ticket_for
+    ORDERS ||--o{ CHATBOT_MESSAGES : context_for
+```
+
+### Architecture Diagram Source
+
+```mermaid
+flowchart LR
+    subgraph Client["Frontend on Vercel"]
+      Customer["Customer UI\nRestaurants, Cart, Profile, Tracking"]
+      Admin["Admin Dashboard\nOps, Refunds, Coupons, Agents"]
+      Chat["Floating Support Chatbot"]
+    end
+
+    subgraph Auth["Clerk"]
+      ClerkJWT["JWT + user metadata"]
+    end
+
+    subgraph API["Express API on Render"]
+      Restaurants["Restaurant/Menu APIs"]
+      Orders["Orders/Tracking APIs"]
+      CustomerOps["Addresses, Favourites, Coupons"]
+      Support["Support Chat, Wallet, Refunds"]
+      AdminAPI["Admin APIs"]
+    end
+
+    subgraph AI["AI Providers"]
+      Grok["Grok / xAI"]
+      Gemini["Gemini"]
+      Fallback["Local fallback"]
+    end
+
+    subgraph DB["PostgreSQL"]
+      Tables["Normalized tables"]
+      Procedures["Stored procedures"]
+      Triggers["Triggers"]
+      Views["Analytics views"]
+    end
+
+    Customer --> API
+    Admin --> API
+    Chat --> Support
+    Client --> ClerkJWT
+    ClerkJWT --> API
+    API --> DB
+    Support --> Grok
+    Support --> Gemini
+    Support --> Fallback
 ```
 
 ### Main Tables
@@ -175,21 +300,101 @@ backend/db/feature_migration.sql
 - `support_tickets`
 - `chatbot_messages`
 
+### Table Responsibilities
+
+| Table | Responsibility | Important SQL behavior |
+|---|---|---|
+| `users` | Customer/admin identity mapped to Clerk | Unique `clerk_user_id`, `email`, `is_admin` flag |
+| `restaurants` | Restaurant catalogue | Rating updated by review trigger |
+| `menu_items` | Restaurant dishes | Linked to restaurant, supports veg/availability filters |
+| `orders` | Order header and lifecycle status | Uses `order_status` enum |
+| `order_items` | Items inside an order | Quantity check prevents invalid line items |
+| `payments` | One payment row per order | Unique `order_id`, payment method/status enums |
+| `delivery_agents` | Delivery partner pool | Availability toggled by delivery assignment and delivered trigger |
+| `deliveries` | Delivery assignment and live location | Stores `agent_lat`, `agent_lng`, `agent_last_updated` |
+| `reviews` | Restaurant reviews with optional photo | One review per user per restaurant, rating check |
+| `user_addresses` | Home/Work/Other saved addresses | Indexed by `user_id`, default address flag |
+| `favourites` | Favourite restaurants | Unique `user_id + restaurant_id` |
+| `coupons` | Promo-code catalogue | Active/expiry/usage-limit fields |
+| `coupon_redemptions` | Coupon audit trail | Links coupon, user, order, discount amount |
+| `wallets` | User wallet balance | Unique wallet per user |
+| `wallet_transactions` | Wallet ledger | Credit/debit history with reason |
+| `refund_requests` | Refund/dispute workflow | Admin status review and wallet credit |
+| `support_tickets` | Human handoff records | Urgency, status, CSAT |
+| `chatbot_messages` | Bot conversation audit log | Stores role, content, and action |
+
 ### Important Views
 
 - `top_restaurants_view`
 - `popular_items_view`
 - `order_summary_view`
 
+### Views in Detail
+
+| View | SQL feature used | Purpose |
+|---|---|---|
+| `top_restaurants_view` | `LEFT JOIN`, `COUNT`, `RANK() OVER`, `GROUP BY` | Ranks restaurants by rating and review count for discovery |
+| `popular_items_view` | Multi-table joins, `SUM(oi.quantity)`, `RANK() OVER` | Finds best-selling menu items for admin analytics |
+| `order_summary_view` | Joins orders, users, restaurants, payments | Gives frontend/admin readable order rows without repeating joins |
+
 ### Important Stored Procedures
 
 - `place_order(...)`
 - `assign_delivery(...)`
 
+### Stored Procedures in Detail
+
+#### `place_order(p_user_id, p_restaurant_id, p_items, p_order_id)`
+
+Takes a JSON array of cart items and performs the full order write:
+
+1. Loops through JSON items with `json_populate_recordset`.
+2. Calculates total order amount in SQL.
+3. Inserts into `orders`.
+4. Inserts each line into `order_items`.
+5. Creates a pending `payments` row.
+6. Returns the generated `order_id`.
+
+#### `assign_delivery(p_order_id)`
+
+Assigns an available delivery partner:
+
+1. Finds an available delivery agent with `ORDER BY RANDOM()`.
+2. Inserts a `deliveries` row.
+3. Marks the agent unavailable.
+4. Updates the order status to `Out for Delivery`.
+5. Raises an exception if no agent is available.
+
 ### Important Triggers
 
 - `after_review_insert`: recalculates restaurant rating after review insert/update.
 - `after_order_delivered`: marks delivery agent available when an order becomes Delivered.
+
+### Triggers in Detail
+
+| Trigger | Function | Fires when | Result |
+|---|---|---|---|
+| `after_review_insert` | `update_restaurant_rating()` | Review inserted or updated | Recalculates restaurant average rating |
+| `after_order_delivered` | `update_agent_availability()` | Order status changes | If Delivered, marks assigned agent available and writes delivered timestamp |
+
+### Indexes and Constraints
+
+| Object | Purpose |
+|---|---|
+| `idx_orders_user_id` | Speeds up order history lookups |
+| `idx_orders_status` | Speeds up admin order status analytics |
+| `idx_menu_items_restaurant_id` | Speeds up restaurant menu loading |
+| `idx_user_addresses_user_id` | Speeds up saved-address lookup |
+| `idx_refund_requests_status` | Speeds up admin refund queues |
+| `idx_chatbot_messages_user_id` | Speeds up chatbot conversation history |
+| `UNIQUE users.email` | Prevents duplicate users |
+| `UNIQUE users.clerk_user_id` | Maps one Clerk user to one SQL user |
+| `UNIQUE deliveries.order_id` | One delivery assignment per order |
+| `UNIQUE payments.order_id` | One payment record per order |
+| `UNIQUE favourites(user_id, restaurant_id)` | Prevents duplicate favourites |
+| `UNIQUE reviews(user_id, restaurant_id)` | One restaurant review per user |
+| `CHECK order_items.quantity > 0` | Prevents invalid order quantities |
+| `CHECK reviews.rating BETWEEN 1 AND 5` | Keeps review ratings valid |
 
 ## Local Setup
 

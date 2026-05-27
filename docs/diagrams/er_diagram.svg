@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="980" viewBox="0 0 1400 980" role="img" aria-labelledby="title desc">
+  <title id="title">CraveBite Entity Relationship Diagram</title>
+  <desc id="desc">ER diagram showing users, orders, restaurants, menu items, deliveries, payments, reviews, coupons, wallet, refunds, support tickets, chatbot messages, addresses, and favourites.</desc>
+  <defs>
+    <style>
+      .bg { fill: #0b1220; }
+      .entity { fill: #111827; stroke: #d97706; stroke-width: 2; rx: 14; }
+      .support { fill: #0f172a; stroke: #38bdf8; stroke-width: 2; rx: 14; }
+      .ops { fill: #172554; stroke: #93c5fd; stroke-width: 2; rx: 14; }
+      .title { fill: #f8fafc; font: 700 18px Inter, Arial, sans-serif; }
+      .field { fill: #cbd5e1; font: 13px Inter, Arial, sans-serif; }
+      .pk { fill: #fbbf24; font: 700 13px Inter, Arial, sans-serif; }
+      .line { stroke: #94a3b8; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+      .label { fill: #e2e8f0; font: 12px Inter, Arial, sans-serif; }
+      .group { fill: none; stroke: #334155; stroke-width: 1.5; stroke-dasharray: 6 6; rx: 20; }
+      .groupText { fill: #94a3b8; font: 700 15px Inter, Arial, sans-serif; letter-spacing: .5px; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+  <rect class="bg" width="1400" height="980"/>
+  <text x="40" y="44" class="title" style="font-size:28px">CraveBite Database ER Diagram</text>
+  <text x="40" y="70" class="field">Core ordering, delivery, customer support, wallet, coupon, and admin operations tables.</text>
+
+  <rect x="25" y="100" width="780" height="470" class="group"/>
+  <text x="45" y="125" class="groupText">ORDERING CORE</text>
+  <rect x="835" y="100" width="535" height="470" class="group"/>
+  <text x="855" y="125" class="groupText">CUSTOMER ENGAGEMENT</text>
+  <rect x="25" y="610" width="1345" height="315" class="group"/>
+  <text x="45" y="635" class="groupText">OPERATIONS, PAYMENTS, SUPPORT</text>
+
+  <g transform="translate(50 155)">
+    <rect class="entity" width="200" height="155"/>
+    <text x="16" y="30" class="title">users</text>
+    <text x="16" y="58" class="pk">PK user_id</text>
+    <text x="16" y="82" class="field">clerk_user_id</text>
+    <text x="16" y="106" class="field">name, email, phone</text>
+    <text x="16" y="130" class="field">is_admin, created_at</text>
+  </g>
+  <g transform="translate(320 155)">
+    <rect class="entity" width="210" height="155"/>
+    <text x="16" y="30" class="title">orders</text>
+    <text x="16" y="58" class="pk">PK order_id</text>
+    <text x="16" y="82" class="field">FK user_id</text>
+    <text x="16" y="106" class="field">FK restaurant_id</text>
+    <text x="16" y="130" class="field">total_amount, status</text>
+  </g>
+  <g transform="translate(595 155)">
+    <rect class="entity" width="185" height="155"/>
+    <text x="16" y="30" class="title">restaurants</text>
+    <text x="16" y="58" class="pk">PK restaurant_id</text>
+    <text x="16" y="82" class="field">name, cuisine_type</text>
+    <text x="16" y="106" class="field">rating, is_open</text>
+    <text x="16" y="130" class="field">delivery_time_mins</text>
+  </g>
+  <g transform="translate(595 365)">
+    <rect class="entity" width="185" height="160"/>
+    <text x="16" y="30" class="title">menu_items</text>
+    <text x="16" y="58" class="pk">PK item_id</text>
+    <text x="16" y="82" class="field">FK restaurant_id</text>
+    <text x="16" y="106" class="field">name, price</text>
+    <text x="16" y="130" class="field">category, is_veg</text>
+  </g>
+  <g transform="translate(320 365)">
+    <rect class="entity" width="210" height="160"/>
+    <text x="16" y="30" class="title">order_items</text>
+    <text x="16" y="58" class="pk">PK order_item_id</text>
+    <text x="16" y="82" class="field">FK order_id</text>
+    <text x="16" y="106" class="field">FK item_id</text>
+    <text x="16" y="130" class="field">quantity, unit_price</text>
+  </g>
+
+  <g transform="translate(860 155)">
+    <rect class="support" width="220" height="150"/>
+    <text x="16" y="30" class="title">user_addresses</text>
+    <text x="16" y="58" class="pk">PK address_id</text>
+    <text x="16" y="82" class="field">FK user_id</text>
+    <text x="16" y="106" class="field">label, address_line</text>
+    <text x="16" y="130" class="field">lat, lng, is_default</text>
+  </g>
+  <g transform="translate(1120 155)">
+    <rect class="support" width="220" height="150"/>
+    <text x="16" y="30" class="title">favourites</text>
+    <text x="16" y="58" class="pk">PK favourite_id</text>
+    <text x="16" y="82" class="field">FK user_id</text>
+    <text x="16" y="106" class="field">FK restaurant_id</text>
+    <text x="16" y="130" class="field">UNIQUE user+restaurant</text>
+  </g>
+  <g transform="translate(860 365)">
+    <rect class="support" width="220" height="160"/>
+    <text x="16" y="30" class="title">reviews</text>
+    <text x="16" y="58" class="pk">PK review_id</text>
+    <text x="16" y="82" class="field">FK user_id</text>
+    <text x="16" y="106" class="field">FK restaurant_id</text>
+    <text x="16" y="130" class="field">rating, comment, photo</text>
+  </g>
+  <g transform="translate(1120 365)">
+    <rect class="support" width="220" height="160"/>
+    <text x="16" y="30" class="title">coupons</text>
+    <text x="16" y="58" class="pk">PK coupon_id</text>
+    <text x="16" y="82" class="field">code, discount_type</text>
+    <text x="16" y="106" class="field">discount, cashback</text>
+    <text x="16" y="130" class="field">active, expires_at</text>
+  </g>
+
+  <g transform="translate(55 670)">
+    <rect class="ops" width="195" height="155"/>
+    <text x="16" y="30" class="title">payments</text>
+    <text x="16" y="58" class="pk">PK payment_id</text>
+    <text x="16" y="82" class="field">FK order_id</text>
+    <text x="16" y="106" class="field">amount, method</text>
+    <text x="16" y="130" class="field">status, paid_at</text>
+  </g>
+  <g transform="translate(300 670)">
+    <rect class="ops" width="210" height="155"/>
+    <text x="16" y="30" class="title">deliveries</text>
+    <text x="16" y="58" class="pk">PK delivery_id</text>
+    <text x="16" y="82" class="field">FK order_id, agent_id</text>
+    <text x="16" y="106" class="field">pickup, delivered</text>
+    <text x="16" y="130" class="field">agent_lat, agent_lng</text>
+  </g>
+  <g transform="translate(560 670)">
+    <rect class="ops" width="210" height="155"/>
+    <text x="16" y="30" class="title">delivery_agents</text>
+    <text x="16" y="58" class="pk">PK agent_id</text>
+    <text x="16" y="82" class="field">name, phone</text>
+    <text x="16" y="106" class="field">vehicle, rating</text>
+    <text x="16" y="130" class="field">is_available</text>
+  </g>
+  <g transform="translate(820 670)">
+    <rect class="ops" width="220" height="155"/>
+    <text x="16" y="30" class="title">wallets</text>
+    <text x="16" y="58" class="pk">PK wallet_id</text>
+    <text x="16" y="82" class="field">UNIQUE user_id</text>
+    <text x="16" y="106" class="field">balance</text>
+    <text x="16" y="130" class="field">wallet_transactions</text>
+  </g>
+  <g transform="translate(1090 670)">
+    <rect class="ops" width="240" height="155"/>
+    <text x="16" y="30" class="title">support</text>
+    <text x="16" y="58" class="field">refund_requests</text>
+    <text x="16" y="82" class="field">support_tickets</text>
+    <text x="16" y="106" class="field">chatbot_messages</text>
+    <text x="16" y="130" class="field">coupon_redemptions</text>
+  </g>
+
+  <path class="line" d="M250 232 H320"/>
+  <text x="265" y="220" class="label">1:N</text>
+  <path class="line" d="M530 232 H595"/>
+  <text x="548" y="220" class="label">N:1</text>
+  <path class="line" d="M425 310 V365"/>
+  <text x="435" y="345" class="label">1:N</text>
+  <path class="line" d="M530 445 H595"/>
+  <text x="548" y="433" class="label">N:1</text>
+  <path class="line" d="M688 310 V365"/>
+  <text x="698" y="345" class="label">1:N</text>
+  <path class="line" d="M150 310 C150 405 150 515 860 440"/>
+  <text x="285" y="520" class="label">users write reviews</text>
+  <path class="line" d="M780 445 H860"/>
+  <text x="792" y="433" class="label">restaurant reviews</text>
+  <path class="line" d="M250 230 C520 70 900 70 970 155"/>
+  <text x="510" y="105" class="label">saved addresses</text>
+  <path class="line" d="M780 232 H1120"/>
+  <text x="910" y="220" class="label">favourites</text>
+  <path class="line" d="M425 310 C425 610 150 610 150 670"/>
+  <text x="185" y="620" class="label">order payment</text>
+  <path class="line" d="M425 310 C425 585 405 585 405 670"/>
+  <text x="430" y="615" class="label">delivery record</text>
+  <path class="line" d="M510 748 H560"/>
+  <text x="520" y="736" class="label">agent</text>
+  <path class="line" d="M250 245 C555 590 875 575 930 670"/>
+  <text x="560" y="580" class="label">wallet credits</text>
+  <path class="line" d="M530 245 C700 590 1080 590 1180 670"/>
+  <text x="890" y="600" class="label">refunds/support/chat</text>
+  <path class="line" d="M1230 525 V670"/>
+  <text x="1242" y="610" class="label">coupon usage</text>
+</svg>

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="760" viewBox="0 0 1400 760" role="img" aria-labelledby="title desc">
+  <title id="title">CraveBite Database Hierarchy</title>
+  <desc id="desc">Layered database hierarchy from identity and catalogue through orders, delivery, engagement, wallet, support, and admin analytics.</desc>
+  <defs>
+    <style>
+      .bg { fill: #0b1220; }
+      .layer { fill: #111827; stroke: #334155; stroke-width: 2; rx: 20; }
+      .node { fill: #1f2937; stroke: #d97706; stroke-width: 2; rx: 12; }
+      .node2 { fill: #0f172a; stroke: #38bdf8; stroke-width: 2; rx: 12; }
+      .node3 { fill: #052e2b; stroke: #34d399; stroke-width: 2; rx: 12; }
+      .title { fill: #f8fafc; font: 700 24px Inter, Arial, sans-serif; }
+      .layerTitle { fill: #fbbf24; font: 700 17px Inter, Arial, sans-serif; }
+      .text { fill: #cbd5e1; font: 14px Inter, Arial, sans-serif; }
+      .small { fill: #94a3b8; font: 12px Inter, Arial, sans-serif; }
+      .line { stroke: #64748b; stroke-width: 2; marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <rect class="bg" width="1400" height="760"/>
+  <text x="40" y="48" class="title">CraveBite Database Hierarchy</text>
+  <text x="40" y="76" class="text">How the SQL schema is organized by business capability.</text>
+
+  <rect x="55" y="120" width="1290" height="85" class="layer"/>
+  <text x="78" y="150" class="layerTitle">1. Identity and Access</text>
+  <rect x="330" y="138" width="180" height="44" class="node"/><text x="372" y="166" class="text">users</text>
+  <rect x="550" y="138" width="215" height="44" class="node2"/><text x="585" y="166" class="text">Clerk user mapping</text>
+  <rect x="805" y="138" width="230" height="44" class="node2"/><text x="842" y="166" class="text">admin role checks</text>
+
+  <rect x="55" y="235" width="1290" height="105" class="layer"/>
+  <text x="78" y="268" class="layerTitle">2. Marketplace Catalogue</text>
+  <rect x="330" y="255" width="190" height="52" class="node"/><text x="372" y="287" class="text">restaurants</text>
+  <rect x="570" y="255" width="190" height="52" class="node"/><text x="612" y="287" class="text">menu_items</text>
+  <rect x="810" y="255" width="220" height="52" class="node2"/><text x="850" y="287" class="text">search filters</text>
+  <rect x="1080" y="255" width="190" height="52" class="node2"/><text x="1120" y="287" class="text">availability</text>
+
+  <rect x="55" y="370" width="1290" height="105" class="layer"/>
+  <text x="78" y="403" class="layerTitle">3. Ordering and Fulfilment</text>
+  <rect x="300" y="390" width="165" height="52" class="node"/><text x="355" y="422" class="text">orders</text>
+  <rect x="510" y="390" width="165" height="52" class="node"/><text x="540" y="422" class="text">order_items</text>
+  <rect x="720" y="390" width="165" height="52" class="node3"/><text x="765" y="422" class="text">payments</text>
+  <rect x="930" y="390" width="165" height="52" class="node3"/><text x="970" y="422" class="text">deliveries</text>
+  <rect x="1140" y="390" width="165" height="52" class="node3"/><text x="1165" y="422" class="text">delivery_agents</text>
+
+  <rect x="55" y="505" width="1290" height="105" class="layer"/>
+  <text x="78" y="538" class="layerTitle">4. Customer Engagement</text>
+  <rect x="250" y="525" width="175" height="52" class="node2"/><text x="282" y="557" class="text">addresses</text>
+  <rect x="470" y="525" width="175" height="52" class="node2"/><text x="514" y="557" class="text">reviews</text>
+  <rect x="690" y="525" width="175" height="52" class="node2"/><text x="725" y="557" class="text">favourites</text>
+  <rect x="910" y="525" width="175" height="52" class="node2"/><text x="952" y="557" class="text">coupons</text>
+  <rect x="1130" y="525" width="175" height="52" class="node2"/><text x="1180" y="557" class="text">wallet</text>
+
+  <rect x="55" y="640" width="1290" height="85" class="layer"/>
+  <text x="78" y="672" class="layerTitle">5. Support and Analytics</text>
+  <rect x="310" y="660" width="210" height="44" class="node3"/><text x="352" y="688" class="text">refund_requests</text>
+  <rect x="570" y="660" width="210" height="44" class="node3"/><text x="618" y="688" class="text">support_tickets</text>
+  <rect x="830" y="660" width="220" height="44" class="node3"/><text x="870" y="688" class="text">chatbot_messages</text>
+  <rect x="1095" y="660" width="190" height="44" class="node3"/><text x="1132" y="688" class="text">SQL views</text>
+
+  <line x1="700" y1="205" x2="700" y2="235" class="line"/>
+  <line x1="700" y1="340" x2="700" y2="370" class="line"/>
+  <line x1="700" y1="475" x2="700" y2="505" class="line"/>
+  <line x1="700" y1="610" x2="700" y2="640" class="line"/>
+</svg>
