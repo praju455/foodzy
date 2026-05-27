@@ -11,6 +11,8 @@ import orderRoutes from './modules/orders/order.routes';
 import adminRoutes from './modules/admin/admin.routes';
 import addressRoutes from './modules/addresses/address.routes';
 import favouriteRoutes from './modules/favourites/favourites.routes';
+import couponRoutes from './modules/coupons/coupon.routes';
+import supportRoutes from './modules/support/support.routes';
 
 import webhookRoutes from './modules/webhooks/clerk.routes';
 
@@ -34,6 +36,8 @@ app.use('/api/stats', adminRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/addresses', addressRoutes);
 app.use('/api/favourites', favouriteRoutes);
+app.use('/api/coupons', couponRoutes);
+app.use('/api/support', supportRoutes);
 
 // Temporary migration endpoint to update the production DB
 import { pool } from './config/db';

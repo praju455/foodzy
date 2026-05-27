@@ -21,6 +21,7 @@ import { useCartStore } from '../store/cartStore';
 import { api } from '../api/axiosInstance';
 import { deleteAddress, getAddresses, saveAddress, setDefaultAddress } from '../api/address.api';
 import { getFavourites } from '../api/favourite.api';
+import { getWallet } from '../api/support.api';
 import RestaurantCard from '../components/RestaurantCard';
 import ReviewModal from '../components/ReviewModal';
 
@@ -33,6 +34,7 @@ export default function Profile() {
   const { data: orders = [], isLoading: loading } = useOrderHistory();
   const { data: addresses = [] } = useQuery({ queryKey: ['addresses'], queryFn: getAddresses });
   const { data: favourites = [] } = useQuery({ queryKey: ['favourites'], queryFn: getFavourites });
+  const { data: walletData } = useQuery({ queryKey: ['wallet'], queryFn: getWallet });
   const addToCart = useCartStore(state => state.addToCart);
   const clearCart = useCartStore(state => state.clearCart);
   const [expandedOrder, setExpandedOrder] = useState<number | null>(null);
@@ -85,6 +87,25 @@ export default function Profile() {
     saveMutation.mutate(newAddress);
   };
 
+  const downloadInvoice = (order: any) => {
+    const lines = [
+      'CraveBite Invoice',
+      `Order #${order.order_id}`,
+      `Restaurant: ${order.restaurant_name}`,
+      `Date: ${new Date(order.created_at).toLocaleString()}`,
+      `Payment: ${order.payment_method} (${order.payment_status})`,
+      `Status: ${order.status}`,
+      `Total: Rs. ${Number(order.total_amount).toFixed(2)}`,
+    ];
+    const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `cravebite-invoice-${order.order_id}.txt`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   if (loading) return <div className="text-center py-20 text-xl animate-pulse">Loading Profile...</div>;
 
   return (
@@ -96,6 +117,9 @@ export default function Profile() {
         <div>
           <h1 className="text-3xl font-bold">{user?.fullName || 'User'}</h1>
           <p style={{ color: 'var(--text-secondary)' }}>{user?.primaryEmailAddress?.emailAddress}</p>
+          <p className="text-sm mt-2" style={{ color: 'var(--accent)' }}>
+            Wallet credits: ₹{Number(walletData?.wallet?.balance || 0).toFixed(2)}
+          </p>
         </div>
       </div>
 
@@ -172,6 +196,9 @@ export default function Profile() {
                             <button onClick={() => handleReorder(order.order_id)} className="flex items-center gap-1.5 text-sm font-medium" style={{ color: 'var(--accent)' }}>
                               <RotateCcw className="w-3.5 h-3.5" />
                               Order again
+                            </button>
+                            <button onClick={() => downloadInvoice(order)} className="text-sm font-medium" style={{ color: 'var(--accent)' }}>
+                              Download invoice
                             </button>
                             {order.status === 'Delivered' && (
                               <button onClick={() => setReviewingOrder(order)} className="flex items-center gap-1.5 text-sm font-medium" style={{ color: 'var(--accent)' }}>

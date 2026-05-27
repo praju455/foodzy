@@ -1,6 +1,94 @@
 ALTER TABLE deliveries ADD COLUMN IF NOT EXISTS agent_lat DECIMAL(9,6);
 ALTER TABLE deliveries ADD COLUMN IF NOT EXISTS agent_lng DECIMAL(9,6);
 ALTER TABLE deliveries ADD COLUMN IF NOT EXISTS agent_last_updated TIMESTAMP;
+ALTER TABLE reviews ADD COLUMN IF NOT EXISTS photo_url TEXT;
+
+CREATE TABLE IF NOT EXISTS coupons (
+    coupon_id SERIAL PRIMARY KEY,
+    code VARCHAR(40) UNIQUE NOT NULL,
+    description TEXT,
+    discount_type VARCHAR(20) DEFAULT 'percent',
+    discount_value DECIMAL(10,2) NOT NULL,
+    min_order_amount DECIMAL(10,2) DEFAULT 0,
+    max_discount DECIMAL(10,2),
+    free_delivery BOOLEAN DEFAULT FALSE,
+    cashback_amount DECIMAL(10,2) DEFAULT 0,
+    target_segment VARCHAR(40) DEFAULT 'all',
+    usage_limit INT,
+    used_count INT DEFAULT 0,
+    is_active BOOLEAN DEFAULT TRUE,
+    expires_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS coupon_redemptions (
+    redemption_id SERIAL PRIMARY KEY,
+    coupon_id INT REFERENCES coupons(coupon_id) ON DELETE CASCADE,
+    user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
+    order_id INT REFERENCES orders(order_id) ON DELETE SET NULL,
+    discount_amount DECIMAL(10,2) DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS wallets (
+    wallet_id SERIAL PRIMARY KEY,
+    user_id INT UNIQUE REFERENCES users(user_id) ON DELETE CASCADE,
+    balance DECIMAL(10,2) DEFAULT 0,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS wallet_transactions (
+    transaction_id SERIAL PRIMARY KEY,
+    user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
+    amount DECIMAL(10,2) NOT NULL,
+    type VARCHAR(20) NOT NULL,
+    reason TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS refund_requests (
+    refund_id SERIAL PRIMARY KEY,
+    order_id INT REFERENCES orders(order_id) ON DELETE CASCADE,
+    user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
+    reason TEXT NOT NULL,
+    items_affected TEXT,
+    amount DECIMAL(10,2) DEFAULT 0,
+    status VARCHAR(20) DEFAULT 'Pending',
+    admin_note TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    resolved_at TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS support_tickets (
+    ticket_id SERIAL PRIMARY KEY,
+    user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
+    order_id INT REFERENCES orders(order_id) ON DELETE SET NULL,
+    summary TEXT NOT NULL,
+    urgency VARCHAR(20) DEFAULT 'low',
+    status VARCHAR(20) DEFAULT 'Open',
+    csat INT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    resolved_at TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS chatbot_messages (
+    message_id SERIAL PRIMARY KEY,
+    user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
+    order_id INT REFERENCES orders(order_id) ON DELETE SET NULL,
+    role VARCHAR(20) NOT NULL,
+    content TEXT NOT NULL,
+    action VARCHAR(60),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_refund_requests_status ON refund_requests(status);
+CREATE INDEX IF NOT EXISTS idx_chatbot_messages_user_id ON chatbot_messages(user_id);
+
+INSERT INTO coupons (code, description, discount_type, discount_value, min_order_amount, max_discount, free_delivery, cashback_amount, target_segment, usage_limit, expires_at)
+VALUES
+  ('WELCOME50', '50% off up to Rs. 100 for new cravings', 'percent', 50, 199, 100, FALSE, 0, 'new', 500, NOW() + INTERVAL '90 days'),
+  ('FREESHIP', 'Free delivery on orders above Rs. 249', 'flat', 0, 249, 40, TRUE, 0, 'all', 1000, NOW() + INTERVAL '60 days'),
+  ('CASHBACK30', 'Rs. 30 cashback to wallet', 'flat', 0, 299, 0, FALSE, 30, 'all', 1000, NOW() + INTERVAL '60 days')
+ON CONFLICT (code) DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS user_addresses (
     address_id SERIAL PRIMARY KEY,

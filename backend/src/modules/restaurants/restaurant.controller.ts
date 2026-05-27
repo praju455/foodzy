@@ -59,7 +59,7 @@ export class RestaurantController {
   });
 
   static submitReview = asyncHandler(async (req: Request, res: Response) => {
-    const { restaurant_id, rating, comment } = req.body;
+    const { restaurant_id, rating, comment, photo_url } = req.body;
     if (!rating || rating < 1 || rating > 5) {
       throw new ApiError(400, 'Rating must be 1-5');
     }
@@ -76,12 +76,12 @@ export class RestaurantController {
     }
 
     const result = await pool.query(`
-      INSERT INTO reviews (user_id, restaurant_id, rating, comment)
-      VALUES ($1, $2, $3, $4)
+      INSERT INTO reviews (user_id, restaurant_id, rating, comment, photo_url)
+      VALUES ($1, $2, $3, $4, $5)
       ON CONFLICT (user_id, restaurant_id)
-      DO UPDATE SET rating = $3, comment = $4, created_at = NOW()
+      DO UPDATE SET rating = $3, comment = $4, photo_url = $5, created_at = NOW()
       RETURNING *
-    `, [req.user.user_id, restaurant_id, rating, comment || null]);
+    `, [req.user.user_id, restaurant_id, rating, comment || null, photo_url || null]);
 
     res.status(201).json(new ApiResponse(201, result.rows[0], 'Review submitted'));
   });

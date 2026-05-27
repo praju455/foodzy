@@ -14,13 +14,14 @@ export default function ReviewModal({ restaurantId, restaurantName, onClose, onS
   const [rating, setRating] = useState(0);
   const [hovered, setHovered] = useState(0);
   const [comment, setComment] = useState('');
+  const [photoUrl, setPhotoUrl] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async () => {
     if (!rating) return;
     setLoading(true);
     try {
-      await api.post('/restaurants/reviews', { restaurant_id: restaurantId, rating, comment });
+      await api.post('/restaurants/reviews', { restaurant_id: restaurantId, rating, comment, photo_url: photoUrl });
       onSubmitted();
       onClose();
     } finally {
@@ -73,6 +74,23 @@ export default function ReviewModal({ restaurantId, restaurantName, onClose, onS
             color: 'var(--text-primary)',
           }}
         />
+
+        <label className="block text-sm" style={{ color: 'var(--text-secondary)' }}>
+          Add food photo
+          <input
+            type="file"
+            accept="image/*"
+            className="mt-2 block w-full text-xs"
+            onChange={event => {
+              const file = event.target.files?.[0];
+              if (!file) return;
+              const reader = new FileReader();
+              reader.onload = () => setPhotoUrl(String(reader.result));
+              reader.readAsDataURL(file);
+            }}
+          />
+        </label>
+        {photoUrl && <img src={photoUrl} alt="Review preview" className="w-full h-32 object-cover rounded-xl" />}
 
         <button
           onClick={handleSubmit}

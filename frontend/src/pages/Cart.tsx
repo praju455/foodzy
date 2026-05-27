@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useCartStore } from '../store/cartStore';
 import { useAuth } from '@clerk/clerk-react';
 import { api } from '../api/axiosInstance';
 import { getAddresses } from '../api/address.api';
+import { applyCoupon, getBestCoupon } from '../api/coupon.api';
 import {
   Trash2, CreditCard, Banknote, Wallet, Smartphone,
   MapPin, Navigation, CheckCircle, Loader2, ChevronRight,
@@ -38,6 +39,9 @@ export default function Cart() {
   const [loading, setLoading] = useState(false);
   const [modal, setModal] = useState<Modal>('none');
   const [orderId, setOrderId] = useState<number | null>(null);
+  const [couponCode, setCouponCode] = useState('');
+  const [couponResult, setCouponResult] = useState<any | null>(null);
+  const [couponError, setCouponError] = useState('');
   const { data: savedAddresses = [] } = useQuery({
     queryKey: ['addresses'],
     queryFn: getAddresses,
@@ -47,7 +51,26 @@ export default function Cart() {
   const subtotal = getCartTotal();
   const deliveryFee = 40;
   const taxes = subtotal * 0.05;
-  const total = subtotal + deliveryFee + taxes;
+  const discount = Number(couponResult?.discount || 0);
+  const cashback = Number(couponResult?.cashback || 0);
+  const total = Math.max(0, subtotal + deliveryFee + taxes - discount);
+  const couponMutation = useMutation({
+    mutationFn: (code: string) => applyCoupon(code, subtotal, deliveryFee),
+    onSuccess: data => { setCouponResult(data); setCouponError(''); },
+    onError: (err: any) => { setCouponError(err?.response?.data?.message || 'Coupon could not be applied'); setCouponResult(null); },
+  });
+  const bestCouponMutation = useMutation({
+    mutationFn: () => getBestCoupon(subtotal, deliveryFee),
+    onSuccess: data => {
+      if (data) {
+        setCouponResult({ ...data, coupon: data.coupon });
+        setCouponCode(data.coupon.code);
+        setCouponError('');
+      } else {
+        setCouponError('No offer is available for this cart yet');
+      }
+    },
+  });
 
   const paymentMethods = [
     { id: 'UPI', icon: Smartphone, label: 'UPI', sub: 'PhonePe, GPay, Paytm & more' },
@@ -209,6 +232,38 @@ export default function Cart() {
         <div className="space-y-6">
           <h2 className="text-2xl font-bold">Payment Method</h2>
           <div className="glass-card p-6 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold">Offers & coupons</h3>
+              <button onClick={() => bestCouponMutation.mutate()} className="text-xs font-medium" style={{ color: 'var(--accent)' }}>
+                Auto-apply best
+              </button>
+            </div>
+            <div className="flex gap-2">
+              <input
+                value={couponCode}
+                onChange={event => setCouponCode(event.target.value.toUpperCase())}
+                placeholder="PROMO CODE"
+                className="theme-input rounded-xl px-3 py-2 text-sm flex-1"
+              />
+              <button
+                onClick={() => couponMutation.mutate(couponCode)}
+                disabled={!couponCode || couponMutation.isPending}
+                className="px-4 rounded-xl text-white text-sm font-bold disabled:opacity-50"
+                style={{ background: 'var(--accent)' }}
+              >
+                Apply
+              </button>
+            </div>
+            {couponResult && (
+              <div className="text-sm rounded-xl p-3" style={{ background: 'rgba(34,197,94,0.12)', color: '#4ade80' }}>
+                {couponResult.coupon?.code} applied. Saved ₹{discount.toFixed(2)}
+                {cashback > 0 && ` + ₹${cashback.toFixed(0)} cashback`}
+                {couponResult.free_delivery && ' + free delivery'}
+              </div>
+            )}
+            {couponError && <p className="text-xs text-red-400">{couponError}</p>}
+          </div>
+          <div className="glass-card p-6 space-y-3">
             {paymentMethods.map(pm => {
               const Icon = pm.icon;
               return (
@@ -239,6 +294,16 @@ export default function Cart() {
               <div className="flex justify-between text-theme-secondary">
                 <span>Taxes</span><span>₹{taxes.toFixed(2)}</span>
               </div>
+              {discount > 0 && (
+                <div className="flex justify-between text-green-400">
+                  <span>Coupon discount</span><span>-₹{discount.toFixed(2)}</span>
+                </div>
+              )}
+              {cashback > 0 && (
+                <div className="flex justify-between text-green-400">
+                  <span>Wallet cashback</span><span>₹{cashback.toFixed(2)}</span>
+                </div>
+              )}
             </div>
             <div className="flex justify-between text-xl font-bold mb-8">
               <span>Total</span>
@@ -382,6 +447,7 @@ export default function Cart() {
                     <div className="flex justify-between text-theme-secondary"><span>Subtotal</span><span>₹{subtotal.toFixed(2)}</span></div>
                     <div className="flex justify-between text-theme-secondary"><span>Delivery Fee</span><span>₹{deliveryFee.toFixed(2)}</span></div>
                     <div className="flex justify-between text-theme-secondary"><span>Taxes</span><span>₹{taxes.toFixed(2)}</span></div>
+                    {discount > 0 && <div className="flex justify-between text-green-400"><span>Coupon</span><span>-₹{discount.toFixed(2)}</span></div>}
                     <div className="flex justify-between font-bold text-base pt-2 border-t border-white/10">
                       <span>Total</span>
                       <span className="text-[#d97706]">₹{total.toFixed(2)}</span>

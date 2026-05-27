@@ -171,6 +171,116 @@ export class AdminController {
     );
     res.json(new ApiResponse(200, result.rows[0]));
   });
+
+  static getRefunds = asyncHandler(async (_req: Request, res: Response) => {
+    const result = await pool.query(`
+      SELECT rr.*, u.name as user_name, r.name as restaurant_name
+      FROM refund_requests rr
+      JOIN users u ON rr.user_id = u.user_id
+      LEFT JOIN orders o ON rr.order_id = o.order_id
+      LEFT JOIN restaurants r ON o.restaurant_id = r.restaurant_id
+      ORDER BY rr.created_at DESC
+      LIMIT 100
+    `);
+    res.json(new ApiResponse(200, result.rows));
+  });
+
+  static resolveRefund = asyncHandler(async (req: Request, res: Response) => {
+    const { status, admin_note, credit_wallet } = req.body;
+    const refund = await pool.query(
+      `UPDATE refund_requests
+       SET status = $1, admin_note = $2, resolved_at = NOW()
+       WHERE refund_id = $3
+       RETURNING *`,
+      [status, admin_note || null, req.params.id]
+    );
+
+    if (status === 'Approved' && credit_wallet && refund.rows[0]) {
+      await pool.query(
+        `INSERT INTO wallets (user_id, balance) VALUES ($1, $2)
+         ON CONFLICT (user_id) DO UPDATE SET balance = wallets.balance + EXCLUDED.balance, updated_at = NOW()`,
+        [refund.rows[0].user_id, refund.rows[0].amount || 0]
+      );
+      await pool.query(
+        'INSERT INTO wallet_transactions (user_id, amount, type, reason) VALUES ($1, $2, $3, $4)',
+        [refund.rows[0].user_id, refund.rows[0].amount || 0, 'credit', `Refund #${refund.rows[0].refund_id}`]
+      );
+    }
+
+    res.json(new ApiResponse(200, refund.rows[0]));
+  });
+
+  static getCoupons = asyncHandler(async (_req: Request, res: Response) => {
+    const result = await pool.query(`
+      SELECT c.*, COUNT(cr.redemption_id) as actual_uses, COALESCE(SUM(cr.discount_amount), 0) as total_discount
+      FROM coupons c
+      LEFT JOIN coupon_redemptions cr ON c.coupon_id = cr.coupon_id
+      GROUP BY c.coupon_id
+      ORDER BY c.created_at DESC
+    `);
+    res.json(new ApiResponse(200, result.rows));
+  });
+
+  static createCoupon = asyncHandler(async (req: Request, res: Response) => {
+    const { code, description, discount_type, discount_value, min_order_amount, max_discount, free_delivery, cashback_amount, target_segment, usage_limit, expires_at } = req.body;
+    const result = await pool.query(
+      `INSERT INTO coupons (code, description, discount_type, discount_value, min_order_amount, max_discount, free_delivery, cashback_amount, target_segment, usage_limit, expires_at)
+       VALUES (UPPER($1), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+       RETURNING *`,
+      [code, description, discount_type || 'percent', discount_value || 0, min_order_amount || 0, max_discount || null, free_delivery || false, cashback_amount || 0, target_segment || 'all', usage_limit || null, expires_at || null]
+    );
+    res.status(201).json(new ApiResponse(201, result.rows[0]));
+  });
+
+  static toggleCoupon = asyncHandler(async (req: Request, res: Response) => {
+    const result = await pool.query(
+      'UPDATE coupons SET is_active = NOT is_active WHERE coupon_id = $1 RETURNING *',
+      [req.params.id]
+    );
+    res.json(new ApiResponse(200, result.rows[0]));
+  });
+
+  static getAdvancedAnalytics = asyncHandler(async (_req: Request, res: Response) => {
+    const revenue = await pool.query(`
+      SELECT DATE(o.created_at) as day, r.name as restaurant_name, COUNT(*) as orders, SUM(o.total_amount) as revenue
+      FROM orders o JOIN restaurants r ON o.restaurant_id = r.restaurant_id
+      GROUP BY DATE(o.created_at), r.name
+      ORDER BY day DESC
+      LIMIT 60
+    `);
+    const churn = await pool.query(`
+      SELECT COUNT(*) FILTER (WHERE last_order < NOW() - INTERVAL '30 days') as at_risk_users,
+             COUNT(*) as total_customers
+      FROM (
+        SELECT user_id, MAX(created_at) as last_order FROM orders GROUP BY user_id
+      ) t
+    `);
+    res.json(new ApiResponse(200, { revenue: revenue.rows, churn: churn.rows[0] }));
+  });
+
+  static exportOrdersCsv = asyncHandler(async (_req: Request, res: Response) => {
+    const result = await pool.query('SELECT * FROM order_summary_view ORDER BY created_at DESC LIMIT 500');
+    const header = ['order_id', 'created_at', 'restaurant_name', 'user_name', 'total_amount', 'status'];
+    const rows = result.rows.map(row => header.map(key => `"${String(row[key] ?? '').replace(/"/g, '""')}"`).join(','));
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename="orders.csv"');
+    res.send([header.join(','), ...rows].join('\n'));
+  });
+
+  static getChatbotStats = asyncHandler(async (_req: Request, res: Response) => {
+    const conversations = await pool.query(`
+      SELECT cm.user_id, u.name as user_name, MAX(cm.created_at) as last_message,
+             COUNT(*) as message_count,
+             COUNT(*) FILTER (WHERE cm.action = 'ESCALATE_TO_AGENT') as escalations
+      FROM chatbot_messages cm
+      JOIN users u ON cm.user_id = u.user_id
+      GROUP BY cm.user_id, u.name
+      ORDER BY last_message DESC
+      LIMIT 50
+    `);
+    const tickets = await pool.query('SELECT * FROM support_tickets ORDER BY created_at DESC LIMIT 50');
+    res.json(new ApiResponse(200, { conversations: conversations.rows, tickets: tickets.rows }));
+  });
 }
 
 const router = Router();
@@ -193,5 +303,13 @@ router.patch('/menu-items/:id/toggle', AdminController.toggleMenuItem);
 router.patch('/menu-items/:id', AdminController.updateMenuItem);
 router.get('/agents', AdminController.getAgents);
 router.patch('/agents/:id/toggle', AdminController.toggleAgent);
+router.get('/refunds', AdminController.getRefunds);
+router.patch('/refunds/:id', AdminController.resolveRefund);
+router.get('/coupons', AdminController.getCoupons);
+router.post('/coupons', AdminController.createCoupon);
+router.patch('/coupons/:id/toggle', AdminController.toggleCoupon);
+router.get('/analytics/advanced', AdminController.getAdvancedAnalytics);
+router.get('/analytics/orders.csv', AdminController.exportOrdersCsv);
+router.get('/chatbot', AdminController.getChatbotStats);
 
 export default router;

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bot, Clock, MessageCircle, PackageCheck, RefreshCw, Send, X } from 'lucide-react';
 import { useOrderHistory } from '../hooks/useOrders';
+import { sendSupportChat } from '../api/support.api';
 
 type Message = {
   from: 'bot' | 'user';
@@ -50,6 +51,7 @@ export default function OrderChatbot() {
   const { data: orders = [] } = useOrderHistory();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
     {
       from: 'bot',
@@ -176,12 +178,34 @@ export default function OrderChatbot() {
     };
   };
 
-  const sendPrompt = (value: string) => {
+  const sendPrompt = async (value: string) => {
     const trimmed = value.trim();
     if (!trimmed) return;
-    const answer = answerFor(trimmed);
-    setMessages(current => [...current, { from: 'user', text: trimmed }, answer]);
+    const userMessage: Message = { from: 'user', text: trimmed };
+    setMessages(current => [...current, userMessage]);
     setInput('');
+    setLoading(true);
+    try {
+      const history = messages.slice(-8).map(message => ({
+        role: message.from === 'bot' ? 'assistant' as const : 'user' as const,
+        content: message.text,
+      }));
+      const response = await sendSupportChat(trimmed, history);
+      const actionMessage = response.action ? `\n\nAction created: ${response.action}` : '';
+      setMessages(current => [...current, {
+        from: 'bot',
+        text: `${response.message || 'I can help with that.'}${actionMessage}`,
+        actions: response.action === 'REORDER'
+          ? [{ label: 'Go to Profile', to: '/profile' }]
+          : response.action === 'SHOW_ORDER_DETAILS'
+            ? [{ label: 'Open Profile', to: '/profile' }]
+            : undefined,
+      }]);
+    } catch {
+      setMessages(current => [...current, answerFor(trimmed)]);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleAction = (action: { to?: string; prompt?: string }) => {
@@ -190,7 +214,7 @@ export default function OrderChatbot() {
       navigate(action.to);
       return;
     }
-    if (action.prompt) sendPrompt(action.prompt);
+      if (action.prompt) void sendPrompt(action.prompt);
   };
 
   return (
@@ -234,7 +258,7 @@ export default function OrderChatbot() {
                 <p style={{ color: 'var(--text-muted)' }}>ETA</p>
               </div>
               <button
-                onClick={() => handleAction({ prompt: 'Order again' })}
+                onClick={() => void handleAction({ prompt: 'Order again' })}
                 className="rounded-xl p-2 text-left"
                 style={{ background: 'var(--bg-input)' }}
               >
@@ -261,7 +285,7 @@ export default function OrderChatbot() {
                       {message.actions.map(action => (
                         <button
                           key={action.label}
-                          onClick={() => handleAction(action)}
+                          onClick={() => void handleAction(action)}
                           className="px-2.5 py-1 rounded-full text-xs border"
                           style={{ color: 'var(--accent)', borderColor: 'rgba(217,119,6,0.4)' }}
                         >
@@ -279,7 +303,7 @@ export default function OrderChatbot() {
             {QUICK_REPLIES.map(prompt => (
               <button
                 key={prompt}
-                onClick={() => sendPrompt(prompt)}
+                onClick={() => void sendPrompt(prompt)}
                 className="px-3 py-1.5 rounded-full text-xs whitespace-nowrap border"
                 style={{ color: 'var(--text-secondary)', borderColor: 'var(--border-color)' }}
               >
@@ -292,12 +316,12 @@ export default function OrderChatbot() {
             <input
               value={input}
               onChange={event => setInput(event.target.value)}
-              onKeyDown={event => { if (event.key === 'Enter') sendPrompt(input); }}
+              onKeyDown={event => { if (event.key === 'Enter') void sendPrompt(input); }}
               placeholder="Ask: late, refund, missing item..."
               className="theme-input rounded-xl px-3 py-2 text-sm flex-1"
             />
-            <button onClick={() => sendPrompt(input)} className="w-10 h-10 rounded-xl text-white flex items-center justify-center" style={{ background: 'var(--accent)' }}>
-              <Send className="w-4 h-4" />
+            <button onClick={() => void sendPrompt(input)} disabled={loading} className="w-10 h-10 rounded-xl text-white flex items-center justify-center disabled:opacity-60" style={{ background: 'var(--accent)' }}>
+              {loading ? <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <Send className="w-4 h-4" />}
             </button>
           </div>
         </div>

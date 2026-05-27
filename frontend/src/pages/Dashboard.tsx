@@ -7,7 +7,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer,
   PieChart, Pie, Cell
 } from 'recharts';
-import { TrendingUp, Users, ShoppingBag, Bike, LayoutDashboard, ClipboardList, RefreshCw, LogOut, Store, Star } from 'lucide-react';
+import { TrendingUp, Users, ShoppingBag, Bike, LayoutDashboard, ClipboardList, RefreshCw, LogOut, Store, Star, BadgePercent, MessageSquare, ReceiptText } from 'lucide-react';
 import { getDashboardStats } from '../api/admin.api';
 
 const COLORS = ['#d97706', '#f59e0b', '#fb923c', '#FF8042', '#8884d8', '#fbbf24'];
@@ -18,6 +18,9 @@ const TABS = [
   { id: 'orders', label: 'All Orders', icon: ClipboardList },
   { id: 'restaurants', label: 'Restaurants', icon: Store },
   { id: 'agents', label: 'Agents', icon: Bike },
+  { id: 'refunds', label: 'Refunds', icon: ReceiptText },
+  { id: 'coupons', label: 'Coupons', icon: BadgePercent },
+  { id: 'chatbot', label: 'Chatbot', icon: MessageSquare },
 ];
 
 /* ─── KPI Card ─── */
@@ -605,6 +608,110 @@ function AgentsTab() {
   );
 }
 
+function RefundsTab() {
+  const { data = [], refetch, isLoading } = useQuery({
+    queryKey: ['adminRefunds'],
+    queryFn: async () => (await adminApi.get('/admin/refunds')).data.data,
+    refetchInterval: 20000,
+  });
+  const resolveMutation = useMutation({
+    mutationFn: ({ id, status }: { id: number; status: string }) => adminApi.patch(`/admin/refunds/${id}`, { status, credit_wallet: status === 'Approved' }),
+    onSuccess: () => refetch(),
+  });
+  if (isLoading) return <div className="text-center py-20 animate-pulse">Loading refunds...</div>;
+  return (
+    <div className="glass-card overflow-hidden">
+      <table className="w-full text-left text-sm">
+        <thead className="bg-white/5" style={{ color: 'var(--text-muted)' }}>
+          <tr><th className="p-4">Order</th><th className="p-4">Customer</th><th className="p-4">Reason</th><th className="p-4">Amount</th><th className="p-4">Status</th><th className="p-4">Action</th></tr>
+        </thead>
+        <tbody className="divide-y divide-white/5">
+          {data.map((refund: any) => (
+            <tr key={refund.refund_id}>
+              <td className="p-4">#{refund.order_id}</td>
+              <td className="p-4">{refund.user_name}</td>
+              <td className="p-4 max-w-xs truncate">{refund.reason}</td>
+              <td className="p-4">₹{Number(refund.amount).toFixed(0)}</td>
+              <td className="p-4">{refund.status}</td>
+              <td className="p-4 flex gap-2">
+                <button onClick={() => resolveMutation.mutate({ id: refund.refund_id, status: 'Approved' })} className="text-green-400 text-xs">Approve</button>
+                <button onClick={() => resolveMutation.mutate({ id: refund.refund_id, status: 'Rejected' })} className="text-red-400 text-xs">Reject</button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function CouponsTab() {
+  const [form, setForm] = useState({ code: '', discount_value: '10', min_order_amount: '199', max_discount: '100' });
+  const { data = [], refetch } = useQuery({
+    queryKey: ['adminCoupons'],
+    queryFn: async () => (await adminApi.get('/admin/coupons')).data.data,
+  });
+  const createMutation = useMutation({
+    mutationFn: () => adminApi.post('/admin/coupons', { ...form, discount_value: Number(form.discount_value), min_order_amount: Number(form.min_order_amount), max_discount: Number(form.max_discount) }),
+    onSuccess: () => { setForm({ code: '', discount_value: '10', min_order_amount: '199', max_discount: '100' }); refetch(); },
+  });
+  const toggleMutation = useMutation({ mutationFn: (id: number) => adminApi.patch(`/admin/coupons/${id}/toggle`), onSuccess: () => refetch() });
+  return (
+    <div className="space-y-5">
+      <div className="glass-card p-5 grid grid-cols-1 md:grid-cols-5 gap-3">
+        <input value={form.code} onChange={e => setForm(f => ({ ...f, code: e.target.value.toUpperCase() }))} placeholder="CODE" className="theme-input rounded-lg p-2" />
+        <input value={form.discount_value} onChange={e => setForm(f => ({ ...f, discount_value: e.target.value }))} type="number" placeholder="Discount %" className="theme-input rounded-lg p-2" />
+        <input value={form.min_order_amount} onChange={e => setForm(f => ({ ...f, min_order_amount: e.target.value }))} type="number" placeholder="Min order" className="theme-input rounded-lg p-2" />
+        <input value={form.max_discount} onChange={e => setForm(f => ({ ...f, max_discount: e.target.value }))} type="number" placeholder="Max discount" className="theme-input rounded-lg p-2" />
+        <button onClick={() => createMutation.mutate()} className="text-white rounded-lg font-bold" style={{ background: 'var(--accent)' }}>Create</button>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {data.map((coupon: any) => (
+          <div key={coupon.coupon_id} className="glass-card p-5">
+            <div className="flex justify-between"><h3 className="font-bold">{coupon.code}</h3><button onClick={() => toggleMutation.mutate(coupon.coupon_id)} className="text-xs" style={{ color: 'var(--accent)' }}>{coupon.is_active ? 'Expire' : 'Activate'}</button></div>
+            <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{coupon.description || `${coupon.discount_value}% off up to ₹${coupon.max_discount}`}</p>
+            <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>{coupon.actual_uses} uses · ₹{Number(coupon.total_discount).toFixed(0)} discount</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ChatbotTab() {
+  const { data } = useQuery({
+    queryKey: ['adminChatbot'],
+    queryFn: async () => (await adminApi.get('/admin/chatbot')).data.data,
+    refetchInterval: 20000,
+  });
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="glass-card p-5">
+        <h2 className="text-xl font-bold mb-4">Bot conversations</h2>
+        <div className="space-y-3">
+          {data?.conversations?.map((row: any) => (
+            <div key={row.user_id} className="p-3 rounded-xl" style={{ background: 'var(--bg-input)' }}>
+              <p className="font-semibold">{row.user_name}</p>
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{row.message_count} messages · {row.escalations} escalations</p>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="glass-card p-5">
+        <h2 className="text-xl font-bold mb-4">Escalated tickets</h2>
+        <div className="space-y-3">
+          {data?.tickets?.map((ticket: any) => (
+            <div key={ticket.ticket_id} className="p-3 rounded-xl" style={{ background: 'var(--bg-input)' }}>
+              <p className="font-semibold">#{ticket.ticket_id} · {ticket.urgency}</p>
+              <p className="text-sm truncate" style={{ color: 'var(--text-secondary)' }}>{ticket.summary}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ─── Main Dashboard ─── */
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState('overview');
@@ -656,6 +763,9 @@ export default function Dashboard() {
       {activeTab === 'orders'   && <AllOrdersTab />}
       {activeTab === 'restaurants' && <RestaurantsTab />}
       {activeTab === 'agents' && <AgentsTab />}
+      {activeTab === 'refunds' && <RefundsTab />}
+      {activeTab === 'coupons' && <CouponsTab />}
+      {activeTab === 'chatbot' && <ChatbotTab />}
     </div>
   );
 }

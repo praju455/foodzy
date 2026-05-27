@@ -5,6 +5,13 @@ DROP VIEW IF EXISTS top_restaurants_view;
 DROP PROCEDURE IF EXISTS place_order;
 DROP PROCEDURE IF EXISTS assign_delivery;
 DROP TABLE IF EXISTS payments CASCADE;
+DROP TABLE IF EXISTS chatbot_messages CASCADE;
+DROP TABLE IF EXISTS support_tickets CASCADE;
+DROP TABLE IF EXISTS refund_requests CASCADE;
+DROP TABLE IF EXISTS wallet_transactions CASCADE;
+DROP TABLE IF EXISTS wallets CASCADE;
+DROP TABLE IF EXISTS coupon_redemptions CASCADE;
+DROP TABLE IF EXISTS coupons CASCADE;
 DROP TABLE IF EXISTS favourites CASCADE;
 DROP TABLE IF EXISTS user_addresses CASCADE;
 DROP TABLE IF EXISTS reviews CASCADE;
@@ -108,11 +115,93 @@ CREATE TABLE reviews (
     restaurant_id INT REFERENCES restaurants(restaurant_id) ON DELETE CASCADE,
     rating INT CHECK (rating BETWEEN 1 AND 5),
     comment TEXT,
+    photo_url TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT unique_user_restaurant_review UNIQUE (user_id, restaurant_id)
 );
 
--- 9. User Addresses Table
+-- 9. Coupons Table
+CREATE TABLE coupons (
+    coupon_id SERIAL PRIMARY KEY,
+    code VARCHAR(40) UNIQUE NOT NULL,
+    description TEXT,
+    discount_type VARCHAR(20) DEFAULT 'percent',
+    discount_value DECIMAL(10,2) NOT NULL,
+    min_order_amount DECIMAL(10,2) DEFAULT 0,
+    max_discount DECIMAL(10,2),
+    free_delivery BOOLEAN DEFAULT FALSE,
+    cashback_amount DECIMAL(10,2) DEFAULT 0,
+    target_segment VARCHAR(40) DEFAULT 'all',
+    usage_limit INT,
+    used_count INT DEFAULT 0,
+    is_active BOOLEAN DEFAULT TRUE,
+    expires_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE coupon_redemptions (
+    redemption_id SERIAL PRIMARY KEY,
+    coupon_id INT REFERENCES coupons(coupon_id) ON DELETE CASCADE,
+    user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
+    order_id INT REFERENCES orders(order_id) ON DELETE SET NULL,
+    discount_amount DECIMAL(10,2) DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 10. Wallet Tables
+CREATE TABLE wallets (
+    wallet_id SERIAL PRIMARY KEY,
+    user_id INT UNIQUE REFERENCES users(user_id) ON DELETE CASCADE,
+    balance DECIMAL(10,2) DEFAULT 0,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE wallet_transactions (
+    transaction_id SERIAL PRIMARY KEY,
+    user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
+    amount DECIMAL(10,2) NOT NULL,
+    type VARCHAR(20) NOT NULL,
+    reason TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 11. Refunds & Support Tables
+CREATE TABLE refund_requests (
+    refund_id SERIAL PRIMARY KEY,
+    order_id INT REFERENCES orders(order_id) ON DELETE CASCADE,
+    user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
+    reason TEXT NOT NULL,
+    items_affected TEXT,
+    amount DECIMAL(10,2) DEFAULT 0,
+    status VARCHAR(20) DEFAULT 'Pending',
+    admin_note TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    resolved_at TIMESTAMP
+);
+
+CREATE TABLE support_tickets (
+    ticket_id SERIAL PRIMARY KEY,
+    user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
+    order_id INT REFERENCES orders(order_id) ON DELETE SET NULL,
+    summary TEXT NOT NULL,
+    urgency VARCHAR(20) DEFAULT 'low',
+    status VARCHAR(20) DEFAULT 'Open',
+    csat INT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    resolved_at TIMESTAMP
+);
+
+CREATE TABLE chatbot_messages (
+    message_id SERIAL PRIMARY KEY,
+    user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
+    order_id INT REFERENCES orders(order_id) ON DELETE SET NULL,
+    role VARCHAR(20) NOT NULL,
+    content TEXT NOT NULL,
+    action VARCHAR(60),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 12. User Addresses Table
 CREATE TABLE user_addresses (
     address_id SERIAL PRIMARY KEY,
     user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
@@ -124,7 +213,7 @@ CREATE TABLE user_addresses (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 10. Favourites Table
+-- 13. Favourites Table
 CREATE TABLE favourites (
     favourite_id SERIAL PRIMARY KEY,
     user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
@@ -133,7 +222,7 @@ CREATE TABLE favourites (
     UNIQUE(user_id, restaurant_id)
 );
 
--- 11. Payments Table
+-- 14. Payments Table
 CREATE TABLE payments (
     payment_id SERIAL PRIMARY KEY,
     order_id INT UNIQUE REFERENCES orders(order_id) ON DELETE CASCADE,
@@ -148,6 +237,8 @@ CREATE INDEX idx_orders_user_id ON orders(user_id);
 CREATE INDEX idx_orders_status ON orders(status);
 CREATE INDEX idx_menu_items_restaurant_id ON menu_items(restaurant_id);
 CREATE INDEX idx_user_addresses_user_id ON user_addresses(user_id);
+CREATE INDEX idx_refund_requests_status ON refund_requests(status);
+CREATE INDEX idx_chatbot_messages_user_id ON chatbot_messages(user_id);
 
 -- Triggers
 
