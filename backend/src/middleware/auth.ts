@@ -23,6 +23,14 @@ export const fetchSqlUser = asyncHandler(async (req: Request, res: Response, nex
   }
 
   const clerkUserId = req.auth.userId;
+  const claims = (req.auth as any).sessionClaims || {};
+
+  // Resolve admin status from Clerk metadata (all possible JWT paths)
+  const clerkRole =
+    claims?.metadata?.role ||
+    claims?.public_metadata?.role ||
+    claims?.publicMetadata?.role;
+  const isClerkAdmin = clerkRole === 'admin';
 
   // Try to find the user
   let result = await pool.query(
@@ -30,18 +38,26 @@ export const fetchSqlUser = asyncHandler(async (req: Request, res: Response, nex
     [clerkUserId]
   );
 
-  // If not found, auto-create from Clerk session claims (upsert on sign-in)
   if (result.rows.length === 0) {
-    const claims = (req.auth as any).sessionClaims || {};
+    // Auto-create from Clerk session claims on first sign-in
     const email = claims?.email ?? `${clerkUserId}@clerk.user`;
-    const name  = [claims?.first_name, claims?.last_name].filter(Boolean).join(' ') || 'CraveBite User';
+    const name = [claims?.first_name, claims?.last_name].filter(Boolean).join(' ') || 'CraveBite User';
 
     result = await pool.query(
-      `INSERT INTO users (clerk_user_id, name, email)
-       VALUES ($1, $2, $3)
-       ON CONFLICT (clerk_user_id) DO UPDATE SET name = EXCLUDED.name, email = EXCLUDED.email
+      `INSERT INTO users (clerk_user_id, name, email, is_admin)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (clerk_user_id) DO UPDATE
+         SET name = EXCLUDED.name,
+             email = EXCLUDED.email,
+             is_admin = CASE WHEN EXCLUDED.is_admin = TRUE THEN TRUE ELSE users.is_admin END
        RETURNING user_id, clerk_user_id, name, email, is_admin`,
-      [clerkUserId, name, email]
+      [clerkUserId, name, email, isClerkAdmin]
+    );
+  } else if (isClerkAdmin && !result.rows[0].is_admin) {
+    // Clerk says admin but DB doesn't — sync it up automatically
+    result = await pool.query(
+      'UPDATE users SET is_admin = TRUE WHERE clerk_user_id = $1 RETURNING user_id, clerk_user_id, name, email, is_admin',
+      [clerkUserId]
     );
   }
 
