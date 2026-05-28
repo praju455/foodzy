@@ -6,6 +6,7 @@ import { Search } from 'lucide-react';
 import RestaurantCard from '../components/RestaurantCard';
 import { searchRestaurants } from '../api/restaurant.api';
 import { useSearchParams } from 'react-router-dom';
+import FoodCategorySlider from '../components/FoodCategorySlider';
 
 const FILTER_CHIPS = [
   { key: 'openNow', label: 'Open now', icon: 'Open' },
@@ -19,12 +20,18 @@ export default function Home() {
   const cuisineParam = searchParams.get('cuisine') || '';
   const { data: restaurants = [], isLoading: loading, error } = useRestaurants();
   const [searchTerm, setSearchTerm] = useState(cuisineParam);
+  const [activeCategory, setActiveCategory] = useState(cuisineParam);
   const [filters, setFilters] = useState({
     vegOnly: false,
     highRating: false,
     fastDelivery: false,
     openNow: true,
   });
+
+  const handleCategorySelect = (q: string) => {
+    setActiveCategory(q);
+    setSearchTerm(q);
+  };
 
   const hasAdvancedQuery = Boolean(searchTerm.trim() || filters.vegOnly);
   const { data: searchResults = [], isFetching: searching } = useQuery({
@@ -119,6 +126,14 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      {/* Food Category Slider */}
+      <div className="-mx-4">
+        <FoodCategorySlider
+          onSelect={handleCategorySelect}
+          activeCategory={activeCategory}
+        />
+      </div>
 
       {/* Restaurant Grid */}
       <section>

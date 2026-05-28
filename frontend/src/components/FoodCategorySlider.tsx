@@ -19,17 +19,29 @@ const CATEGORIES = [
 
 const SCROLL_AMOUNT = 320;
 
-export default function FoodCategorySlider() {
-  const navigate  = useNavigate();
-  const trackRef  = useRef<HTMLDivElement>(null);
+interface Props {
+  /** When provided, clicking a category calls this instead of navigating. */
+  onSelect?: (q: string) => void;
+  /** The currently active category q value (used to show the highlighted ring). */
+  activeCategory?: string;
+}
+
+export default function FoodCategorySlider({ onSelect, activeCategory }: Props) {
+  const navigate = useNavigate();
+  const trackRef = useRef<HTMLDivElement>(null);
 
   const scroll = (dir: 'left' | 'right') => {
     if (!trackRef.current) return;
     trackRef.current.scrollBy({ left: dir === 'left' ? -SCROLL_AMOUNT : SCROLL_AMOUNT, behavior: 'smooth' });
   };
 
-  const handleClick = (q: string) => {
-    navigate(`/restaurants?cuisine=${encodeURIComponent(q)}`);
+  const handleClick = (cat: typeof CATEGORIES[number]) => {
+    if (onSelect) {
+      // If already selected, toggle off (clear filter)
+      onSelect(activeCategory === cat.q ? '' : cat.q);
+    } else {
+      navigate(`/restaurants?cuisine=${encodeURIComponent(cat.q)}`);
+    }
   };
 
   return (
@@ -52,20 +64,24 @@ export default function FoodCategorySlider() {
 
       {/* Track */}
       <div className="food-cat-track" ref={trackRef}>
-        {CATEGORIES.map((cat) => (
-          <button
-            key={cat.label}
-            className="food-cat-item"
-            onClick={() => handleClick(cat.q)}
-            aria-label={`Browse ${cat.label} restaurants`}
-          >
-            <div className="food-cat-img-wrap">
-              <img src={cat.img} alt={cat.label} className="food-cat-img" />
-              <div className="food-cat-overlay" />
-            </div>
-            <span className="food-cat-label">{cat.label}</span>
-          </button>
-        ))}
+        {CATEGORIES.map((cat) => {
+          const isActive = activeCategory === cat.q;
+          return (
+            <button
+              key={cat.label}
+              className={`food-cat-item${isActive ? ' food-cat-item--active' : ''}`}
+              onClick={() => handleClick(cat)}
+              aria-label={`Browse ${cat.label} restaurants`}
+              aria-pressed={isActive}
+            >
+              <div className={`food-cat-img-wrap${isActive ? ' food-cat-img-wrap--active' : ''}`}>
+                <img src={cat.img} alt={cat.label} className="food-cat-img" />
+                <div className={`food-cat-overlay${isActive ? ' food-cat-overlay--active' : ''}`} />
+              </div>
+              <span className={`food-cat-label${isActive ? ' food-cat-label--active' : ''}`}>{cat.label}</span>
+            </button>
+          );
+        })}
       </div>
     </section>
   );

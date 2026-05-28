@@ -384,3 +384,25 @@ body {
     0 10px 24px rgba(0, 0, 0, 0.18);
 }
 
+/* Active / selected state (in-page filter mode) */
+.food-cat-item--active {
+  transform: translateY(-6px);
+}
+
+.food-cat-img-wrap--active {
+  box-shadow:
+    0 0 0 2.5px var(--accent),
+    0 0 18px 4px rgba(217, 119, 6, 0.5),
+    0 12px 28px rgba(0, 0, 0, 0.4) !important;
+}
+
+.food-cat-overlay--active {
+  opacity: 1 !important;
+}
+
+.food-cat-label--active {
+  color: var(--accent) !important;
+  font-weight: 700;
+}
+
+
