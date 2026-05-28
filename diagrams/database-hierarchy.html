@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CraveBite — Database Hierarchy Diagram</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0f1117;
+    color: #e2e8f0;
+    min-height: 100vh;
+    overflow-x: auto;
+  }
+
+  header {
+    background: linear-gradient(135deg, #1a1d2e, #12151f);
+    border-bottom: 1px solid #2d3748;
+    padding: 20px 40px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  header .logo { font-size: 22px; font-weight: 900; color: #f59e0b; }
+  header h1 { font-size: 18px; font-weight: 600; color: #e2e8f0; }
+  header span { font-size: 13px; color: #718096; margin-left: auto; }
+
+  .legend {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    padding: 14px 40px;
+    background: #12151f;
+    border-bottom: 1px solid #2d3748;
+    font-size: 12px;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 3px; }
+
+  .canvas {
+    padding: 40px;
+    display: grid;
+    grid-template-columns: repeat(5, 280px);
+    gap: 28px;
+    align-items: start;
+    min-width: 1520px;
+  }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #4a5568;
+    margin-bottom: 6px;
+    padding-left: 4px;
+  }
+
+  .table-card {
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1.5px solid transparent;
+    transition: transform 0.2s, box-shadow 0.2s;
+    cursor: default;
+  }
+  .table-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+  }
+
+  .table-header {
+    padding: 12px 14px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 13.5px;
+  }
+  .table-header .icon { font-size: 16px; }
+  .table-header .badge {
+    margin-left: auto;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .table-body { padding: 6px 0 8px; }
+  .col-row {
+    display: flex;
+    align-items: center;
+    padding: 4px 14px;
+    font-size: 12px;
+    gap: 8px;
+    transition: background 0.1s;
+  }
+  .col-row:hover { background: rgba(255,255,255,0.04); }
+  .col-name { flex: 1; font-family: 'Consolas', monospace; color: #e2e8f0; }
+  .col-name.pk { color: #f59e0b; font-weight: 700; }
+  .col-name.fk { color: #60a5fa; }
+  .col-type { font-size: 10px; color: #4a5568; font-family: monospace; }
+  .col-tag {
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 3px;
+    letter-spacing: 0.3px;
+  }
+  .tag-pk { background: #78350f; color: #fbbf24; }
+  .tag-fk { background: #1e3a5f; color: #60a5fa; }
+  .tag-uq { background: #1e3a2f; color: #34d399; }
+  .tag-idx { background: #2d1f5f; color: #a78bfa; }
+
+  .divider { height: 1px; background: rgba(255,255,255,0.06); margin: 4px 0; }
+
+  /* Table color themes */
+  .theme-core    { background: #1a1d2e; border-color: #374151; }
+  .theme-core .table-header { background: #1e2235; }
+  .theme-order   { background: #1a1d2e; border-color: #d97706; }
+  .theme-order .table-header { background: #2a1f0e; }
+  .theme-delivery{ background: #1a1d2e; border-color: #10b981; }
+  .theme-delivery .table-header { background: #0d2018; }
+  .theme-social  { background: #1a1d2e; border-color: #8b5cf6; }
+  .theme-social .table-header { background: #1e1438; }
+  .theme-finance { background: #1a1d2e; border-color: #ec4899; }
+  .theme-finance .table-header { background: #2a0f1e; }
+  .theme-support { background: #1a1d2e; border-color: #38bdf8; }
+  .theme-support .table-header { background: #0e2030; }
+
+  .rel-box {
+    background: #12151f;
+    border: 1px solid #2d3748;
+    border-radius: 12px;
+    padding: 16px;
+    font-size: 11.5px;
+    grid-column: span 5;
+  }
+  .rel-box h3 { font-size: 13px; font-weight: 700; color: #f59e0b; margin-bottom: 12px; }
+  .rel-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .rel-item {
+    background: #1a1d2e;
+    border-radius: 8px;
+    padding: 10px 12px;
+    border-left: 3px solid #374151;
+    line-height: 1.5;
+  }
+  .rel-item .from { color: #f59e0b; font-family: monospace; font-weight: 600; font-size: 12px; }
+  .rel-item .arrow { color: #4a5568; }
+  .rel-item .to { color: #60a5fa; font-family: monospace; font-size: 12px; }
+  .rel-item .type { color: #718096; font-size: 10px; margin-top: 2px; }
+
+  .stats-bar {
+    grid-column: span 5;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+  }
+  .stat-card {
+    background: #1a1d2e;
+    border: 1px solid #2d3748;
+    border-radius: 10px;
+    padding: 14px 16px;
+    text-align: center;
+  }
+  .stat-card .num { font-size: 28px; font-weight: 900; color: #f59e0b; }
+  .stat-card .lbl { font-size: 11px; color: #718096; margin-top: 2px; }
+
+  .enum-box {
+    grid-column: span 5;
+    background: #12151f;
+    border: 1px solid #2d3748;
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .enum-box h3 { font-size: 13px; font-weight: 700; color: #a78bfa; margin-bottom: 12px; }
+  .enum-grid { display: flex; gap: 12px; flex-wrap: wrap; }
+  .enum-item {
+    background: #1a1d2e;
+    border-radius: 8px;
+    padding: 10px 14px;
+    border-left: 3px solid #7c3aed;
+  }
+  .enum-item .ename { font-family: monospace; font-weight: 700; color: #c4b5fd; font-size: 12px; }
+  .enum-item .evals { color: #6b7280; font-size: 11px; margin-top: 4px; }
+  .enum-item .evals span { color: #a78bfa; margin-right: 6px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🍕 CraveBite</div>
+  <h1>Database Hierarchy Diagram</h1>
+  <span>17 Tables · 14 Foreign Keys · 4 Enums · 3 Views · 2 Stored Procedures · 2 Triggers</span>
+</header>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#fbbf24"></div> Primary Key (PK)</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#60a5fa"></div> Foreign Key (FK)</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#34d399"></div> Unique Constraint</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#a78bfa"></div> Indexed</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#374151;border:1px solid #6b7280"></div> Core Entity</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#d97706"></div> Order Flow</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#10b981"></div> Delivery</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#8b5cf6"></div> Social/User Activity</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#ec4899"></div> Finance</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#38bdf8"></div> Support</div>
+</div>
+
+<div class="canvas">
+
+  <!-- STATS -->
+  <div class="stats-bar">
+    <div class="stat-card"><div class="num">17</div><div class="lbl">Tables</div></div>
+    <div class="stat-card"><div class="num">14</div><div class="lbl">Foreign Keys</div></div>
+    <div class="stat-card"><div class="num">3</div><div class="lbl">Views</div></div>
+    <div class="stat-card"><div class="num">2</div><div class="lbl">Stored Procedures</div></div>
+    <div class="stat-card"><div class="num">2</div><div class="lbl">Triggers</div></div>
+  </div>
+
+  <!-- ── CORE ENTITIES ──────────────────────────────── -->
+
+  <!-- users -->
+  <div>
+    <div class="section-label">Core Entities</div>
+    <div class="table-card theme-core">
+      <div class="table-header">
+        <span class="icon">👤</span> users
+        <span class="badge" style="background:#374151;color:#9ca3af">CORE</span>
+      </div>
+      <div class="table-body">
+        <div class="col-row"><span class="col-name pk">user_id</span><span class="col-type">SERIAL</span><span class="col-tag tag-pk">PK</span></div>
+        <div class="col-row"><span class="col-name">clerk_user_id</span><span class="col-type">VARCHAR</span><span class="col-tag tag-uq">UQ</span></div>
+        <div class="col-row"><span class="col-name">name</span><span class="col-type">VARCHAR</span></div>
+        <div class="col-row"><span class="col-name">email</span><span class="col-type">VARCHAR</span><span class="col-tag tag-uq">UQ</span></div>
+        <div class="col-row"><span class="col-name">phone</span><span class="col-type">VARCHAR</span></div>
+        <div class="col-row"><span class="col-name">address</span><span class="col-type">TEXT</span></div>
+        <div class="col-row"><span class="col-name">is_admin</span><span class="col-type">BOOLEAN</span></div>
+        <div class="col-row"><span class="col-name">created_at</span><span class="col-type">TIMESTAMP</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- restaurants -->
+  <div>
+    <div class="section-label">&nbsp;</div>
+    <div class="table-card theme-core">
+      <div class="table-header">
+        <span class="icon">🏪</span> restaurants
+        <span class="badge" style="background:#374151;color:#9ca3af">CORE</span>
+      </div>
+      <div class="table-body">
+        <div class="col-row"><span class="col-name pk">restaurant_id</span><span class="col-type">SERIAL</span><span class="col-tag tag-pk">PK</span></div>
+        <div class="col-row"><span class="col-name">name</span><span class="col-type">VARCHAR</span></div>
+        <div class="col-row"><span class="col-name">cuisine_type</span><span class="col-type">VARCHAR</span></div>
+        <div class="col-row"><span class="col-name">city</span><span class="col-type">VARCHAR</span></div>
+        <div class="col-row"><span class="col-name">rating</span><span class="col-type">DECIMAL(3,2)</span></div>
+        <div class="col-row"><span class="col-name">delivery_time_mins</span><span class="col-type">INT</span></div>
+        <div class="col-row"><span class="col-name">is_open</span><span class="col-type">BOOLEAN</span></div>
+        <div class="col-row"><span class="col-name">image_url</span><span class="col-type">TEXT</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- menu_items -->
+  <div>
+    <div class="section-label">&nbsp;</div>
+    <div class="table-card theme-core">
+      <div class="table-header">
+        <span class="icon">🍽️</span> menu_items
+        <span class="badge" style="background:#374151;color:#9ca3af">CORE</span>
+      </div>
+      <div class="table-body">
+        <div class="col-row"><span class="col-name pk">item_id</span><span class="col-type">SERIAL</span><span class="col-tag tag-pk">PK</span></div>
+        <div class="col-row"><span class="col-name fk">restaurant_id</span><span class="col-type">INT</span><span class="col-tag tag-fk">FK</span></div>
+        <div class="col-row"><span class="col-name">name</span><span class="col-type">VARCHAR</span></div>
+        <div class="col-row"><span class="col-name">description</span><span class="col-type">TEXT</span></div>
+        <div class="col-row"><span class="col-name">price</span><span class="col-type">DECIMAL(10,2)</span></div>
+        <div class="col-row"><span class="col-name">category</span><span class="col-type">VARCHAR</span></div>
+        <div class="col-row"><span class="col-name">is_veg</span><span class="col-type">BOOLEAN</span></div>
+        <div class="col-row"><span class="col-name">is_available</span><span class="col-type">BOOLEAN</span></div>
+        <div class="col-row"><span class="col-name">image_url</span><span class="col-type">TEXT</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- delivery_agents -->
+  <div>
+    <div class="section-label">&nbsp;</div>
+    <div class="table-card theme-delivery">
+      <div class="table-header" style="color:#34d399">
+        <span class="icon">🏍️</span> delivery_agents
+        <span class="badge" style="background:#0d2018;color:#34d399">DELIVERY</span>
+      </div>
+      <div class="table-body">
+        <div class="col-row"><span class="col-name pk">agent_id</span><span class="col-type">SERIAL</span><span class="col-tag tag-pk">PK</span></div>
+        <div class="col-row"><span class="col-name">name</span><span class="col-type">VARCHAR</span></div>
+        <div class="col-row"><span class="col-name">phone</span><span class="col-type">VARCHAR</span></div>
+        <div class="col-row"><span class="col-name">vehicle</span><span class="col-type">vehicle_type</span></div>
+        <div class="col-row"><span class="col-name">is_available</span><span class="col-type">BOOLEAN</span></div>
+        <div class="col-row"><span class="col-name">rating</span><span class="col-type">DECIMAL(3,2)</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- coupons -->
+  <div>
+    <div class="section-label">&nbsp;</div>
+    <div class="table-card theme-finance">
+      <div class="table-header" style="color:#f9a8d4">
+        <span class="icon">🎟️</span> coupons
+        <span class="badge" style="background:#2a0f1e;color:#f9a8d4">FINANCE</span>
+      </div>
+      <div class="table-body">
+        <div class="col-row"><span class="col-name pk">coupon_id</span><span class="col-type">SERIAL</span><span class="col-tag tag-pk">PK</span></div>
+        <div class="col-row"><span class="col-name">code</span><span class="col-type">VARCHAR(40)</span><span class="col-tag tag-uq">UQ</span></div>
+        <div class="col-row"><span class="col-name">discount_type</span><span class="col-type">VARCHAR(20)</span></div>
+        <div class="col-row"><span class="col-name">discount_value</span><span class="col-type">DECIMAL</span></div>
+        <div class="col-row"><span class="col-name">min_order_amount</span><span class="col-type">DECIMAL</span></div>
+        <div class="col-row"><span class="col-name">max_discount</span><span class="col-type">DECIMAL</span></div>
+        <div class="col-row"><span class="col-name">free_delivery</span><span class="col-type">BOOLEAN</span></div>
+        <div class="col-row"><span class="col-name">cashback_amount</span><span class="col-type">DECIMAL</span></div>
+        <div class="col-row"><span class="col-name">usage_limit</span><span class="col-type">INT</span></div>
+        <div class="col-row"><span class="col-name">used_count</span><span class="col-type">INT</span></div>
+        <div class="col-row"><span class="col-name">is_active</span><span class="col-type">BOOLEAN</span></div>
+        <div class="col-row"><span class="col-name">expires_at</span><span class="col-type">TIMESTAMP</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ORDER FLOW ──────────────────────────────────── -->
+
+  <!-- orders -->
+  <div>
+    <div class="section-label">Order Flow</div>
+    <div class="table-card theme-order">
+      <div class="table-header" style="color:#fbbf24">
+        <span class="icon">📦</span> orders
+        <span class="badge" style="background:#2a1f0e;color:#fbbf24">ORDER</span>
+      </div>
+      <div class="table-body">
+        <div class="col-row"><span class="col-name pk">order_id</span><span class="col-type">SERIAL</span><span class="col-tag tag-pk">PK</span></div>
+        <div class="col-row"><span class="col-name fk">user_id</span><span class="col-type">INT</span><span class="col-tag tag-fk">FK</span></div>
+        <div class="col-row"><span class="col-name fk">restaurant_id</span><span class="col-type">INT</span><span class="col-tag tag-fk">FK</span></div>
+        <div class="col-row"><span class="col-name">total_amount</span><span class="col-type">DECIMAL(10,2)</span></div>
+        <div class="col-row"><span class="col-name">status</span><span class="col-type">order_status</span></div>
+        <div class="col-row"><span class="col-name">created_at</span><span class="col-type">TIMESTAMP</span><span class="col-tag tag-idx">IDX</span></div>
+        <div class="divider"></div>
+        <div class="col-row" style="font-size:10px;color:#6b7280;font-style:italic;">← references users, restaurants</div>
+        <div class="col-row" style="font-size:10px;color:#6b7280;font-style:italic;">→ order_items, payments, deliveries</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- order_items -->
+  <div>
+    <div class="section-label">&nbsp;</div>
+    <div class="table-card theme-order">
+      <div class="table-header" style="color:#fbbf24">
+        <span class="icon">🛒</span> order_items
+        <span class="badge" style="background:#2a1f0e;color:#fbbf24">ORDER</span>
+      </div>
+      <div class="table-body">
+        <div class="col-row"><span class="col-name pk">order_item_id</span><span class="col-type">SERIAL</span><span class="col-tag tag-pk">PK</span></div>
+        <div class="col-row"><span class="col-name fk">order_id</span><span class="col-type">INT</span><span class="col-tag tag-fk">FK</span></div>
+        <div class="col-row"><span class="col-name fk">item_id</span><span class="col-type">INT</span><span class="col-tag tag-fk">FK</span></div>
+        <div class="col-row"><span class="col-name">quantity</span><span class="col-type">INT ≥1</span></div>
+        <div class="col-row"><span class="col-name">unit_price</span><span class="col-type">DECIMAL(10,2)</span></div>
+        <div class="divider"></div>
+        <div class="col-row" style="font-size:10px;color:#6b7280;font-style:italic;">Pivot: order ↔ menu_items</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- payments -->
+  <div>
+    <div class="section-label">&nbsp;</div>
+    <div class="table-card theme-finance">
+      <div class="table-header" style="color:#f9a8d4">
+        <span class="icon">💳</span> payments
+        <span class="badge" style="background:#2a0f1e;color:#f9a8d4">FINANCE</span>
+      </div>
+      <div class="table-body">
+        <div class="col-row"><span class="col-name pk">payment_id</span><span class="col-type">SERIAL</span><span class="col-tag tag-pk">PK</span></div>
+        <div class="col-row"><span class="col-name fk">order_id</span><span class="col-type">INT</span><span class="col-tag tag-uq">UQ</span><span class="col-tag tag-fk">FK</span></div>
+        <div class="col-row"><span class="col-name">amount</span><span class="col-type">DECIMAL(10,2)</span></div>
+        <div class="col-row"><span class="col-name">method</span><span class="col-type">payment_method</span></div>
+        <div class="col-row"><span class="col-name">status</span><span class="col-type">payment_status</span></div>
+        <div class="col-row"><span class="col-name">paid_at</span><span class="col-type">TIMESTAMP</span></div>
+        <div class="divider"></div>
+        <div class="col-row" style="font-size:10px;color:#6b7280;font-style:italic;">1-to-1 with orders</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- deliveries -->
+  <div>
+    <div class="section-label">&nbsp;</div>
+    <div class="table-card theme-delivery">
+      <div class="table-header" style="color:#34d399">
+        <span class="icon">🚴</span> deliveries
+        <span class="badge" style="background:#0d2018;color:#34d399">DELIVERY</span>
+      </div>
+      <div class="table-body">
+        <div class="col-row"><span class="col-name pk">delivery_id</span><span class="col-type">SERIAL</span><span class="col-tag tag-pk">PK</span></div>
+        <div class="col-row"><span class="col-name fk">order_id</span><span class="col-type">INT</span><span class="col-tag tag-uq">UQ</span><span class="col-tag tag-fk">FK</span></div>
+        <div class="col-row"><span class="col-name fk">agent_id</span><span class="col-type">INT</span><span class="col-tag tag-fk">FK</span></div>
+        <div class="col-row"><span class="col-name">pickup_time</span><span class="col-type">TIMESTAMP</span></div>
+        <div class="col-row"><span class="col-name">delivered_time</span><span class="col-type">TIMESTAMP</span></div>
+        <div class="col-row"><span class="col-name">distance_km</span><span class="col-type">DECIMAL(5,2)</span></div>
+        <div class="col-row"><span class="col-name">agent_lat / lng</span><span class="col-type">DECIMAL(9,6)</span></div>
+        <div class="col-row"><span class="col-name">agent_last_updated</span><span class="col-type">TIMESTAMP</span></div>
+        <div class="divider"></div>
+        <div class="col-row" style="font-size:10px;color:#6b7280;font-style:italic;">1-to-1 with orders</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- coupon_redemptions -->
+  <div>
+    <div class="section-label">&nbsp;</div>
+    <div class="table-card theme-finance">
+      <div class="table-header" style="color:#f9a8d4">
+        <span class="icon">🔖</span> coupon_redemptions
+        <span class="badge" style="background:#2a0f1e;color:#f9a8d4">FINANCE</span>
+      </div>
+      <div class="table-body">
+        <div class="col-row"><span class="col-name pk">redemption_id</span><span class="col-type">SERIAL</span><span class="col-tag tag-pk">PK</span></div>
+        <div class="col-row"><span class="col-name fk">coupon_id</span><span class="col-type">INT</span><span class="col-tag tag-fk">FK</span></div>
+        <div class="col-row"><span class="col-name fk">user_id</span><span class="col-type">INT</span><span class="col-tag tag-fk">FK</span></div>
+        <div class="col-row"><span class="col-name fk">order_id</span><span class="col-type">INT</span><span class="col-tag tag-fk">FK</span></div>
+        <div class="col-row"><span class="col-name">discount_amount</span><span class="col-type">DECIMAL</span></div>
+        <div class="col-row"><span class="col-name">created_at</span><span class="col-type">TIMESTAMP</span></div>
+        <div class="divider"></div>
+        <div class="col-row" style="font-size:10px;color:#6b7280;font-style:italic;">Pivot: coupons ↔ users ↔ orders</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── USER ACTIVITY ───────────────────────────────── -->
+
+  <!-- reviews -->
+  <div>
+    <div class="section-label">User Activity</div>
+    <div class="table-card theme-social">
+      <div class="table-header" style="color:#c4b5fd">
+        <span class="icon">⭐</span> reviews
+        <span class="badge" style="background:#1e1438;color:#c4b5fd">SOCIAL</span>
+      </div>
+      <div class="table-body">
+        <div class="col-row"><span class="col-name pk">review_id</span><span class="col-type">SERIAL</span><span class="col-tag tag-pk">PK</span></div>
+        <div class="col-row"><span class="col-name fk">user_id</span><span class="col-type">INT</span><span class="col-tag tag-fk">FK</span></div>
+        <div class="col-row"><span class="col-name fk">restaurant_id</span><span class="col-type">INT</span><span class="col-tag tag-fk">FK</span></div>
+        <div class="col-row"><span class="col-name">rating</span><span class="col-type">INT (1–5)</span></div>
+        <div class="col-row"><span class="col-name">comment</span><span class="col-type">TEXT</span></div>
+        <div class="col-row"><span class="col-name">photo_url</span><span class="col-type">TEXT</span></div>
+        <div class="col-row"><span class="col-name">created_at</span><span class="col-type">TIMESTAMP</span></div>
+        <div class="divider"></div>
+        <div class="col-row" style="font-size:10px;color:#6b7280;font-style:italic;">UQ(user_id, restaurant_id)</div>
+        <div class="col-row" style="font-size:10px;color:#a78bfa;font-style:italic;">→ Trigger: updates restaurants.rating</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- favourites -->
+  <div>
+    <div class="section-label">&nbsp;</div>
+    <div class="table-card theme-social">
+      <div class="table-header" style="color:#c4b5fd">
+        <span class="icon">❤️</span> favourites
+        <span class="badge" style="background:#1e1438;color:#c4b5fd">SOCIAL</span>
+      </div>
+      <div class="table-body">
+        <div class="col-row"><span class="col-name pk">favourite_id</span><span class="col-type">SERIAL</span><span class="col-tag tag-pk">PK</span></div>
+        <div class="col-row"><span class="col-name fk">user_id</span><span class="col-type">INT</span><span class="col-tag tag-fk">FK</span></div>
+        <div class="col-row"><span class="col-name fk">restaurant_id</span><span class="col-type">INT</span><span class="col-tag tag-fk">FK</span></div>
+        <div class="col-row"><span class="col-name">created_at</span><span class="col-type">TIMESTAMP</span></div>
+        <div class="divider"></div>
+        <div class="col-row" style="font-size:10px;color:#6b7280;font-style:italic;">UQ(user_id, restaurant_id)</div>
+        <div class="col-row" style="font-size:10px;color:#6b7280;font-style:italic;">Pivot: users ↔ restaurants</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- user_addresses -->
+  <div>
+    <div class="section-label">&nbsp;</div>
+    <div class="table-card theme-social">
+      <div class="table-header" style="color:#c4b5fd">
+        <span class="icon">📍</span> user_addresses
+        <span class="badge" style="background:#1e1438;color:#c4b5fd">SOCIAL</span>
+      </div>
+      <div class="table-body">
+        <div class="col-row"><span class="col-name pk">address_id</span><span class="col-type">SERIAL</span><span class="col-tag tag-pk">PK</span></div>
+        <div class="col-row"><span class="col-name fk">user_id</span><span class="col-type">INT</span><span class="col-tag tag-fk">FK</span><span class="col-tag tag-idx">IDX</span></div>
+        <div class="col-row"><span class="col-name">label</span><span class="col-type">VARCHAR(20)</span></div>
+        <div class="col-row"><span class="col-name">address_line</span><span class="col-type">TEXT</span></div>
+        <div class="col-row"><span class="col-name">lat / lng</span><span class="col-type">DECIMAL(9,6)</span></div>
+        <div class="col-row"><span class="col-name">is_default</span><span class="col-type">BOOLEAN</span></div>
+        <div class="col-row"><span class="col-name">created_at</span><span class="col-type">TIMESTAMP</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- wallets -->
+  <div>
+    <div class="section-label">&nbsp;</div>
+    <div class="table-card theme-finance">
+      <div class="table-header" style="color:#f9a8d4">
+        <span class="icon">👛</span> wallets
+        <span class="badge" style="background:#2a0f1e;color:#f9a8d4">FINANCE</span>
+      </div>
+      <div class="table-body">
+        <div class="col-row"><span class="col-name pk">wallet_id</span><span class="col-type">SERIAL</span><span class="col-tag tag-pk">PK</span></div>
+        <div class="col-row"><span class="col-name fk">user_id</span><span class="col-type">INT</span><span class="col-tag tag-uq">UQ</span><span class="col-tag tag-fk">FK</span></div>
+        <div class="col-row"><span class="col-name">balance</span><span class="col-type">DECIMAL(10,2)</span></div>
+        <div class="col-row"><span class="col-name">updated_at</span><span class="col-type">TIMESTAMP</span></div>
+        <div class="divider"></div>
+        <div class="col-row" style="font-size:10px;color:#6b7280;font-style:italic;">1-to-1 with users</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- wallet_transactions -->
+  <div>
+    <div class="section-label">&nbsp;</div>
+    <div class="table-card theme-finance">
+      <div class="table-header" style="color:#f9a8d4">
+        <span class="icon">💰</span> wallet_transactions
+        <span class="badge" style="background:#2a0f1e;color:#f9a8d4">FINANCE</span>
+      </div>
+      <div class="table-body">
+        <div class="col-row"><span class="col-name pk">transaction_id</span><span class="col-type">SERIAL</span><span class="col-tag tag-pk">PK</span></div>
+        <div class="col-row"><span class="col-name fk">user_id</span><span class="col-type">INT</span><span class="col-tag tag-fk">FK</span></div>
+        <div class="col-row"><span class="col-name">amount</span><span class="col-type">DECIMAL(10,2)</span></div>
+        <div class="col-row"><span class="col-name">type</span><span class="col-type">VARCHAR(20)</span></div>
+        <div class="col-row"><span class="col-name">reason</span><span class="col-type">TEXT</span></div>
+        <div class="col-row"><span class="col-name">created_at</span><span class="col-type">TIMESTAMP</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SUPPORT ──────────────────────────────────────── -->
+
+  <!-- refund_requests -->
+  <div>
+    <div class="section-label">Support & Messaging</div>
+    <div class="table-card theme-support">
+      <div class="table-header" style="color:#7dd3fc">
+        <span class="icon">↩️</span> refund_requests
+        <span class="badge" style="background:#0e2030;color:#7dd3fc">SUPPORT</span>
+      </div>
+      <div class="table-body">
+        <div class="col-row"><span class="col-name pk">refund_id</span><span class="col-type">SERIAL</span><span class="col-tag tag-pk">PK</span></div>
+        <div class="col-row"><span class="col-name fk">order_id</span><span class="col-type">INT</span><span class="col-tag tag-fk">FK</span></div>
+        <div class="col-row"><span class="col-name fk">user_id</span><span class="col-type">INT</span><span class="col-tag tag-fk">FK</span></div>
+        <div class="col-row"><span class="col-name">reason</span><span class="col-type">TEXT</span></div>
+        <div class="col-row"><span class="col-name">items_affected</span><span class="col-type">TEXT</span></div>
+        <div class="col-row"><span class="col-name">amount</span><span class="col-type">DECIMAL</span></div>
+        <div class="col-row"><span class="col-name">status</span><span class="col-type">VARCHAR(20)</span><span class="col-tag tag-idx">IDX</span></div>
+        <div class="col-row"><span class="col-name">admin_note</span><span class="col-type">TEXT</span></div>
+        <div class="col-row"><span class="col-name">created_at</span><span class="col-type">TIMESTAMP</span></div>
+        <div class="col-row"><span class="col-name">resolved_at</span><span class="col-type">TIMESTAMP</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- support_tickets -->
+  <div>
+    <div class="section-label">&nbsp;</div>
+    <div class="table-card theme-support">
+      <div class="table-header" style="color:#7dd3fc">
+        <span class="icon">🎫</span> support_tickets
+        <span class="badge" style="background:#0e2030;color:#7dd3fc">SUPPORT</span>
+      </div>
+      <div class="table-body">
+        <div class="col-row"><span class="col-name pk">ticket_id</span><span class="col-type">SERIAL</span><span class="col-tag tag-pk">PK</span></div>
+        <div class="col-row"><span class="col-name fk">user_id</span><span class="col-type">INT</span><span class="col-tag tag-fk">FK</span></div>
+        <div class="col-row"><span class="col-name fk">order_id</span><span class="col-type">INT</span><span class="col-tag tag-fk">FK</span></div>
+        <div class="col-row"><span class="col-name">summary</span><span class="col-type">TEXT</span></div>
+        <div class="col-row"><span class="col-name">urgency</span><span class="col-type">VARCHAR(20)</span></div>
+        <div class="col-row"><span class="col-name">status</span><span class="col-type">VARCHAR(20)</span></div>
+        <div class="col-row"><span class="col-name">csat</span><span class="col-type">INT</span></div>
+        <div class="col-row"><span class="col-name">created_at</span><span class="col-type">TIMESTAMP</span></div>
+        <div class="col-row"><span class="col-name">resolved_at</span><span class="col-type">TIMESTAMP</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- chatbot_messages -->
+  <div>
+    <div class="section-label">&nbsp;</div>
+    <div class="table-card theme-support">
+      <div class="table-header" style="color:#7dd3fc">
+        <span class="icon">🤖</span> chatbot_messages
+        <span class="badge" style="background:#0e2030;color:#7dd3fc">SUPPORT</span>
+      </div>
+      <div class="table-body">
+        <div class="col-row"><span class="col-name pk">message_id</span><span class="col-type">SERIAL</span><span class="col-tag tag-pk">PK</span></div>
+        <div class="col-row"><span class="col-name fk">user_id</span><span class="col-type">INT</span><span class="col-tag tag-fk">FK</span><span class="col-tag tag-idx">IDX</span></div>
+        <div class="col-row"><span class="col-name fk">order_id</span><span class="col-type">INT</span><span class="col-tag tag-fk">FK</span></div>
+        <div class="col-row"><span class="col-name">role</span><span class="col-type">VARCHAR(20)</span></div>
+        <div class="col-row"><span class="col-name">content</span><span class="col-type">TEXT</span></div>
+        <div class="col-row"><span class="col-name">action</span><span class="col-type">VARCHAR(60)</span></div>
+        <div class="col-row"><span class="col-name">created_at</span><span class="col-type">TIMESTAMP</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- empty filler -->
+  <div></div>
+  <div></div>
+
+  <!-- ── ENUMS ──────────────────────────────────────────── -->
+  <div class="enum-box">
+    <h3>⚙️ Enumerations (Custom Types)</h3>
+    <div class="enum-grid">
+      <div class="enum-item">
+        <div class="ename">order_status</div>
+        <div class="evals">
+          <span>'Placed'</span><span>'Confirmed'</span><span>'Preparing'</span>
+          <span>'Out for Delivery'</span><span>'Delivered'</span><span>'Cancelled'</span>
+        </div>
+      </div>
+      <div class="enum-item">
+        <div class="ename">vehicle_type</div>
+        <div class="evals">
+          <span>'Bike'</span><span>'Bicycle'</span><span>'Scooter'</span>
+        </div>
+      </div>
+      <div class="enum-item">
+        <div class="ename">payment_method</div>
+        <div class="evals">
+          <span>'UPI'</span><span>'Card'</span><span>'Cash'</span><span>'Wallet'</span>
+        </div>
+      </div>
+      <div class="enum-item">
+        <div class="ename">payment_status</div>
+        <div class="evals">
+          <span>'Pending'</span><span>'Success'</span><span>'Failed'</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── RELATIONSHIPS ──────────────────────────────────── -->
+  <div class="rel-box">
+    <h3>🔗 Foreign Key Relationships</h3>
+    <div class="rel-grid">
+      <div class="rel-item"><div class="from">menu_items.restaurant_id</div><div class="arrow">→</div><div class="to">restaurants.restaurant_id</div><div class="type">CASCADE DELETE · Many-to-One</div></div>
+      <div class="rel-item"><div class="from">orders.user_id</div><div class="arrow">→</div><div class="to">users.user_id</div><div class="type">CASCADE DELETE · Many-to-One</div></div>
+      <div class="rel-item"><div class="from">orders.restaurant_id</div><div class="arrow">→</div><div class="to">restaurants.restaurant_id</div><div class="type">CASCADE DELETE · Many-to-One</div></div>
+      <div class="rel-item"><div class="from">order_items.order_id</div><div class="arrow">→</div><div class="to">orders.order_id</div><div class="type">CASCADE DELETE · Many-to-One</div></div>
+      <div class="rel-item"><div class="from">order_items.item_id</div><div class="arrow">→</div><div class="to">menu_items.item_id</div><div class="type">CASCADE DELETE · Many-to-One</div></div>
+      <div class="rel-item"><div class="from">deliveries.order_id</div><div class="arrow">→</div><div class="to">orders.order_id</div><div class="type">CASCADE DELETE · One-to-One (UNIQUE)</div></div>
+      <div class="rel-item"><div class="from">deliveries.agent_id</div><div class="arrow">→</div><div class="to">delivery_agents.agent_id</div><div class="type">SET NULL on delete · Many-to-One</div></div>
+      <div class="rel-item"><div class="from">payments.order_id</div><div class="arrow">→</div><div class="to">orders.order_id</div><div class="type">CASCADE DELETE · One-to-One (UNIQUE)</div></div>
+      <div class="rel-item"><div class="from">reviews.user_id</div><div class="arrow">→</div><div class="to">users.user_id</div><div class="type">CASCADE DELETE · Many-to-One</div></div>
+      <div class="rel-item"><div class="from">reviews.restaurant_id</div><div class="arrow">→</div><div class="to">restaurants.restaurant_id</div><div class="type">CASCADE DELETE · Many-to-One</div></div>
+      <div class="rel-item"><div class="from">favourites.user_id</div><div class="arrow">→</div><div class="to">users.user_id</div><div class="type">CASCADE DELETE · Many-to-One</div></div>
+      <div class="rel-item"><div class="from">favourites.restaurant_id</div><div class="arrow">→</div><div class="to">restaurants.restaurant_id</div><div class="type">CASCADE DELETE · Many-to-One</div></div>
+      <div class="rel-item"><div class="from">wallets.user_id</div><div class="arrow">→</div><div class="to">users.user_id</div><div class="type">CASCADE DELETE · One-to-One (UNIQUE)</div></div>
+      <div class="rel-item"><div class="from">coupon_redemptions.*</div><div class="arrow">→</div><div class="to">coupons, users, orders</div><div class="type">CASCADE / SET NULL · Pivot Table</div></div>
+    </div>
+  </div>
+
+  <!-- ── VIEWS & PROCEDURES ─────────────────────────────── -->
+  <div class="rel-box" style="border-color:#f59e0b">
+    <h3>👁️ Views &nbsp;&nbsp;|&nbsp;&nbsp; 🔧 Stored Procedures &nbsp;&nbsp;|&nbsp;&nbsp; ⚡ Triggers</h3>
+    <div class="rel-grid">
+      <div class="rel-item" style="border-left-color:#f59e0b">
+        <div class="from" style="color:#f59e0b">top_restaurants_view</div>
+        <div class="type">restaurants + reviews — ranked by rating &amp; review count</div>
+      </div>
+      <div class="rel-item" style="border-left-color:#f59e0b">
+        <div class="from" style="color:#f59e0b">popular_items_view</div>
+        <div class="type">menu_items + order_items — ranked by total quantity sold</div>
+      </div>
+      <div class="rel-item" style="border-left-color:#f59e0b">
+        <div class="from" style="color:#f59e0b">order_summary_view</div>
+        <div class="type">orders + users + restaurants + payments — full order overview</div>
+      </div>
+      <div class="rel-item" style="border-left-color:#10b981">
+        <div class="from" style="color:#34d399">place_order()</div>
+        <div class="type">Inserts order + order_items + payment atomically</div>
+      </div>
+      <div class="rel-item" style="border-left-color:#10b981">
+        <div class="from" style="color:#34d399">assign_delivery()</div>
+        <div class="type">Picks available agent, inserts delivery, marks agent busy</div>
+      </div>
+      <div class="rel-item" style="border-left-color:#a78bfa">
+        <div class="from" style="color:#c4b5fd">after_review_insert</div>
+        <div class="type">TRIGGER: recalculates restaurants.rating after INSERT/UPDATE on reviews</div>
+      </div>
+      <div class="rel-item" style="border-left-color:#a78bfa">
+        <div class="from" style="color:#c4b5fd">after_order_delivered</div>
+        <div class="type">TRIGGER: marks agent available + sets delivered_time when order status → Delivered</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /canvas -->
+
+</body>
+</html>
