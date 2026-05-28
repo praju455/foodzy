@@ -142,93 +142,105 @@ export default function Restaurant() {
         </div>
       </div>
 
-      {/* ── Sticky Diet Filter + Category Pills ── */}
-      <div className="sticky top-20 z-30 mb-6 pb-3 -mx-4 px-4" style={{ background: 'var(--bg-primary)' }}>
-        {/* Diet Filter Pills */}
-        <div className="flex gap-2 overflow-x-auto pb-3" style={{ scrollbarWidth: 'none' }}>
-          <button
-            onClick={() => setDietFilter('all')}
-            className="flex-shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition-all"
-            style={
-              dietFilter === 'all'
-                ? { background: '#d97706', color: '#fff' }
-                : { background: 'var(--card-bg)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)' }
-            }
-          >
-            All
-          </button>
-          <button
-            onClick={() => setDietFilter('veg')}
-            className="flex-shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-1.5"
-            style={
-              dietFilter === 'veg'
-                ? { background: '#16a34a', color: '#fff' }
-                : { background: 'var(--card-bg)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)' }
-            }
-          >
-            <div className="w-3 h-3 border-2 border-current flex items-center justify-center rounded-sm">
-              <div className="w-1.5 h-1.5 rounded-full bg-current" />
-            </div>
-            Veg
-          </button>
-          <button
-            onClick={() => setDietFilter('non-veg')}
-            className="flex-shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-1.5"
-            style={
-              dietFilter === 'non-veg'
-                ? { background: '#dc2626', color: '#fff' }
-                : { background: 'var(--card-bg)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)' }
-            }
-          >
-            <div className="w-3 h-3 border-2 border-current flex items-center justify-center rounded-sm">
-              <div className="w-1.5 h-1.5 rounded-full bg-current" />
-            </div>
-            Non-Veg
-          </button>
-          <button
-            onClick={() => setDietFilter('egg')}
-            className="flex-shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-1.5"
-            style={
-              dietFilter === 'egg'
-                ? { background: '#f59e0b', color: '#fff' }
-                : { background: 'var(--card-bg)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)' }
-            }
-          >
-            🥚 Egg
-          </button>
-        </div>
-
-        {/* Category Pills */}
-        {categories.length > 1 && !searchQuery && (
-          <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
+      {/* ── FIXED Diet Filter + Category Pills ── */}
+      <div 
+        className="fixed left-0 right-0 z-40 shadow-lg"
+        style={{ 
+          top: '80px',
+          background: 'var(--bg-primary)',
+          borderBottom: '1px solid var(--border-color)',
+        }}
+      >
+        <div className="max-w-5xl mx-auto px-4 py-3 space-y-3">
+          {/* Diet Filter Pills */}
+          <div className="flex gap-2 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
             <button
-              onClick={() => setActiveCategory(null)}
+              onClick={() => setDietFilter('all')}
               className="flex-shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition-all"
               style={
-                activeCategory === null
+                dietFilter === 'all'
                   ? { background: '#d97706', color: '#fff' }
                   : { background: 'var(--card-bg)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)' }
               }
             >
               All
             </button>
-            {categories.map(cat => (
+            <button
+              onClick={() => setDietFilter('veg')}
+              className="flex-shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-1.5"
+              style={
+                dietFilter === 'veg'
+                  ? { background: '#16a34a', color: '#fff' }
+                  : { background: 'var(--card-bg)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)' }
+              }
+            >
+              <div className="w-3 h-3 border-2 border-current flex items-center justify-center rounded-sm">
+                <div className="w-1.5 h-1.5 rounded-full bg-current" />
+              </div>
+              Veg
+            </button>
+            <button
+              onClick={() => setDietFilter('non-veg')}
+              className="flex-shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-1.5"
+              style={
+                dietFilter === 'non-veg'
+                  ? { background: '#dc2626', color: '#fff' }
+                  : { background: 'var(--card-bg)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)' }
+              }
+            >
+              <div className="w-3 h-3 border-2 border-current flex items-center justify-center rounded-sm">
+                <div className="w-1.5 h-1.5 rounded-full bg-current" />
+              </div>
+              Non-Veg
+            </button>
+            <button
+              onClick={() => setDietFilter('egg')}
+              className="flex-shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-1.5"
+              style={
+                dietFilter === 'egg'
+                  ? { background: '#f59e0b', color: '#fff' }
+                  : { background: 'var(--card-bg)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)' }
+              }
+            >
+              🥚 Egg
+            </button>
+          </div>
+
+          {/* Category Pills */}
+          {categories.length > 1 && !searchQuery && (
+            <div className="flex gap-2 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
               <button
-                key={cat}
-                onClick={() => setActiveCategory(activeCategory === cat ? null : cat)}
+                onClick={() => setActiveCategory(null)}
                 className="flex-shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition-all"
                 style={
-                  activeCategory === cat
+                  activeCategory === null
                     ? { background: '#d97706', color: '#fff' }
                     : { background: 'var(--card-bg)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)' }
                 }
               >
-                {cat}
+                All
               </button>
-            ))}
-          </div>
-        )}
+              {categories.map(cat => (
+                <button
+                  key={cat}
+                  onClick={() => setActiveCategory(activeCategory === cat ? null : cat)}
+                  className="flex-shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition-all"
+                  style={
+                    activeCategory === cat
+                      ? { background: '#d97706', color: '#fff' }
+                      : { background: 'var(--card-bg)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)' }
+                  }
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
+
+      {/* Spacer to prevent content from going under fixed filter */}
+      <div style={{ height: categories.length > 1 && !searchQuery ? '120px' : '70px' }} />
 
       {/* Search result count */}
       {searchQuery && (
