@@ -7,6 +7,7 @@ import {
   ChevronRight, ArrowRight, Flame, Tag, TrendingUp, Award
 } from 'lucide-react';
 import { useThemeStore } from '../store/themeStore';
+import FoodCategorySlider from '../components/FoodCategorySlider';
 
 // ─── DATA ─────────────────────────────────────────────────────────────────────
 
@@ -186,6 +187,9 @@ export default function Landing() {
           <ChevronDown className="w-5 h-5 mt-1" />
         </motion.div>
       </section>
+
+      {/* ─── FOOD CATEGORY SLIDER ─── */}
+      <FoodCategorySlider />
 
       {/* ─── DEAL OF THE DAY BANNER ─── */}
       <section className="relative overflow-hidden py-14 px-4"

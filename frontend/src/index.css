@@ -204,3 +204,183 @@ body {
 .light .theme-toggle::after {
   transform: translateX(20px);
 }
+
+/* ============================================
+   FOOD CATEGORY SLIDER
+   ============================================ */
+.food-cat-section {
+  padding: 5rem 1rem;
+  background: var(--bg-primary);
+  overflow: hidden;
+}
+
+.food-cat-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  max-width: 72rem;
+  margin: 0 auto 2.25rem;
+  padding: 0 0.25rem;
+}
+
+.food-cat-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 0.5rem;
+}
+
+.food-cat-title {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 900;
+  margin: 0;
+  line-height: 1.15;
+  color: var(--text-primary);
+}
+
+.food-cat-accent {
+  color: var(--accent);
+}
+
+.food-cat-arrows {
+  display: flex;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.food-cat-arrow-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  border: 1.5px solid rgba(217, 119, 6, 0.35);
+  background: rgba(217, 119, 6, 0.08);
+  color: var(--accent);
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.food-cat-arrow-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  transform: scale(1.08);
+}
+
+/* Hide default scrollbar on the track */
+.food-cat-track {
+  display: flex;
+  gap: 1.25rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 0.75rem 0 1.25rem;
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+.food-cat-track::-webkit-scrollbar {
+  display: none;
+}
+
+/* Each category pill */
+.food-cat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+  scroll-snap-align: start;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0.25rem 0.5rem;
+  transition: transform 0.25s ease;
+}
+
+.food-cat-item:hover {
+  transform: translateY(-6px);
+}
+
+/* Circular image wrapper */
+.food-cat-img-wrap {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2.5px solid transparent;
+  background-clip: padding-box;
+  box-shadow:
+    0 0 0 2.5px rgba(217, 119, 6, 0.18),
+    0 8px 20px rgba(0, 0, 0, 0.35);
+  transition:
+    box-shadow 0.3s ease,
+    border-color 0.3s ease;
+}
+
+.food-cat-item:hover .food-cat-img-wrap {
+  box-shadow:
+    0 0 0 2.5px var(--accent),
+    0 0 18px 4px rgba(217, 119, 6, 0.45),
+    0 12px 28px rgba(0, 0, 0, 0.4);
+}
+
+.food-cat-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.45s ease;
+}
+
+.food-cat-item:hover .food-cat-img {
+  transform: scale(1.12);
+}
+
+/* Warm amber overlay on hover */
+.food-cat-overlay {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, rgba(217, 119, 6, 0.28) 0%, transparent 75%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.food-cat-item:hover .food-cat-overlay {
+  opacity: 1;
+}
+
+/* Label */
+.food-cat-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-align: center;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+
+.food-cat-item:hover .food-cat-label {
+  color: var(--accent);
+}
+
+/* Light mode tweaks */
+.light .food-cat-img-wrap {
+  box-shadow:
+    0 0 0 2.5px rgba(217, 119, 6, 0.2),
+    0 6px 16px rgba(0, 0, 0, 0.14);
+}
+
+.light .food-cat-item:hover .food-cat-img-wrap {
+  box-shadow:
+    0 0 0 2.5px var(--accent),
+    0 0 16px 4px rgba(217, 119, 6, 0.38),
+    0 10px 24px rgba(0, 0, 0, 0.18);
+}
+

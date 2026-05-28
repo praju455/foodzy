@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { Search } from 'lucide-react';
 import RestaurantCard from '../components/RestaurantCard';
 import { searchRestaurants } from '../api/restaurant.api';
+import { useSearchParams } from 'react-router-dom';
 
 const FILTER_CHIPS = [
   { key: 'openNow', label: 'Open now', icon: 'Open' },
@@ -14,8 +15,10 @@ const FILTER_CHIPS = [
 ] as const;
 
 export default function Home() {
+  const [searchParams] = useSearchParams();
+  const cuisineParam = searchParams.get('cuisine') || '';
   const { data: restaurants = [], isLoading: loading, error } = useRestaurants();
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(cuisineParam);
   const [filters, setFilters] = useState({
     vegOnly: false,
     highRating: false,
