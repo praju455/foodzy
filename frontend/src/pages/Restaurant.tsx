@@ -6,90 +6,6 @@ import { useCartStore } from '../store/cartStore';
 import { useRestaurant, useMenu } from '../hooks/useRestaurants';
 import { motion, AnimatePresence } from 'framer-motion';
 
-// Reliable Pexels food images by keyword (no person photos)
-const FOOD_IMAGE_MAP: [string, string][] = [
-  ['biryani', 'https://images.pexels.com/photos/7625056/pexels-photo-7625056.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['dum biryani', 'https://images.pexels.com/photos/7625056/pexels-photo-7625056.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['whopper', 'https://images.pexels.com/photos/1639557/pexels-photo-1639557.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['burger', 'https://images.pexels.com/photos/1639557/pexels-photo-1639557.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['zinger', 'https://images.pexels.com/photos/1639557/pexels-photo-1639557.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['pizza', 'https://images.pexels.com/photos/2147491/pexels-photo-2147491.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['margherita', 'https://images.pexels.com/photos/2147491/pexels-photo-2147491.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['pepperoni', 'https://images.pexels.com/photos/1146760/pexels-photo-1146760.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['wings', 'https://images.pexels.com/photos/2338407/pexels-photo-2338407.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['chicken', 'https://images.pexels.com/photos/2338407/pexels-photo-2338407.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['nuggets', 'https://images.pexels.com/photos/2338407/pexels-photo-2338407.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['kebab', 'https://images.pexels.com/photos/410648/pexels-photo-410648.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['seekh', 'https://images.pexels.com/photos/410648/pexels-photo-410648.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['bbq', 'https://images.pexels.com/photos/410648/pexels-photo-410648.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['platter', 'https://images.pexels.com/photos/410648/pexels-photo-410648.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['fries', 'https://images.pexels.com/photos/1583884/pexels-photo-1583884.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['chips', 'https://images.pexels.com/photos/1583884/pexels-photo-1583884.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['paneer', 'https://images.pexels.com/photos/9609838/pexels-photo-9609838.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['tikka', 'https://images.pexels.com/photos/9609838/pexels-photo-9609838.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['pasta', 'https://images.pexels.com/photos/1279330/pexels-photo-1279330.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['noodles', 'https://images.pexels.com/photos/1279330/pexels-photo-1279330.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['penne', 'https://images.pexels.com/photos/1279330/pexels-photo-1279330.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['brownie', 'https://images.pexels.com/photos/45202/brownie-dessert-cake-sweet-45202.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['lava', 'https://images.pexels.com/photos/45202/brownie-dessert-cake-sweet-45202.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['cake', 'https://images.pexels.com/photos/291528/pexels-photo-291528.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['truffle', 'https://images.pexels.com/photos/291528/pexels-photo-291528.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['muffin', 'https://images.pexels.com/photos/291528/pexels-photo-291528.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['cupcake', 'https://images.pexels.com/photos/291528/pexels-photo-291528.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['tart', 'https://images.pexels.com/photos/291528/pexels-photo-291528.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['ice cream', 'https://images.pexels.com/photos/1352278/pexels-photo-1352278.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['scoop', 'https://images.pexels.com/photos/1352278/pexels-photo-1352278.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['mcflurry', 'https://images.pexels.com/photos/1352278/pexels-photo-1352278.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['sundae', 'https://images.pexels.com/photos/1352278/pexels-photo-1352278.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['gulab jamun', 'https://images.pexels.com/photos/6659352/pexels-photo-6659352.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['double ka meetha', 'https://images.pexels.com/photos/6659352/pexels-photo-6659352.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['coffee', 'https://images.pexels.com/photos/312418/pexels-photo-312418.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['latte', 'https://images.pexels.com/photos/312418/pexels-photo-312418.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['frappuccino', 'https://images.pexels.com/photos/312418/pexels-photo-312418.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['cold brew', 'https://images.pexels.com/photos/312418/pexels-photo-312418.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['chai', 'https://images.pexels.com/photos/1638280/pexels-photo-1638280.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['tea', 'https://images.pexels.com/photos/1638280/pexels-photo-1638280.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['lassi', 'https://images.pexels.com/photos/6802983/pexels-photo-6802983.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['shake', 'https://images.pexels.com/photos/1337824/pexels-photo-1337824.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['mojito', 'https://images.pexels.com/photos/1233319/pexels-photo-1233319.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['coke', 'https://images.pexels.com/photos/50593/coca-cola-cold-drink-soft-drink-coke-50593.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['pepsi', 'https://images.pexels.com/photos/50593/coca-cola-cold-drink-soft-drink-coke-50593.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['juice', 'https://images.pexels.com/photos/96974/pexels-photo-96974.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['watermelon juice', 'https://images.pexels.com/photos/96974/pexels-photo-96974.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['dal', 'https://images.pexels.com/photos/5560763/pexels-photo-5560763.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['naan', 'https://images.pexels.com/photos/5560763/pexels-photo-5560763.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['samosa', 'https://images.pexels.com/photos/14477865/pexels-photo-14477865.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['kachori', 'https://images.pexels.com/photos/14477865/pexels-photo-14477865.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['roll', 'https://images.pexels.com/photos/461198/pexels-photo-461198.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['wrap', 'https://images.pexels.com/photos/461198/pexels-photo-461198.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['sub', 'https://images.pexels.com/photos/461198/pexels-photo-461198.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['sandwich', 'https://images.pexels.com/photos/1775043/pexels-photo-1775043.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['garlic bread', 'https://images.pexels.com/photos/4109998/pexels-photo-4109998.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['croissant', 'https://images.pexels.com/photos/2135677/pexels-photo-2135677.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['momo', 'https://images.pexels.com/photos/955137/pexels-photo-955137.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['dumpling', 'https://images.pexels.com/photos/955137/pexels-photo-955137.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['spring roll', 'https://images.pexels.com/photos/955137/pexels-photo-955137.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['manchurian', 'https://images.pexels.com/photos/2338407/pexels-photo-2338407.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['soup', 'https://images.pexels.com/photos/539451/pexels-photo-539451.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['nachos', 'https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['mac and cheese', 'https://images.pexels.com/photos/1279330/pexels-photo-1279330.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['fish', 'https://images.pexels.com/photos/2338407/pexels-photo-2338407.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['onion ring', 'https://images.pexels.com/photos/6544378/pexels-photo-6544378.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['iced tea', 'https://images.pexels.com/photos/1233319/pexels-photo-1233319.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['cookie', 'https://images.pexels.com/photos/230325/pexels-photo-230325.jpeg?auto=compress&w=500&h=500&fit=crop'],
-  ['oatmeal cookie', 'https://images.pexels.com/photos/230325/pexels-photo-230325.jpeg?auto=compress&w=500&h=500&fit=crop'],
-];
-
-const DEFAULT_FOOD_IMG = 'https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&w=500&h=500&fit=crop';
-
-function getReliableImageUrl(name: string): string {
-  const lower = name.toLowerCase();
-  for (const [keyword, url] of FOOD_IMAGE_MAP) {
-    if (lower.includes(keyword)) return url;
-  }
-  return DEFAULT_FOOD_IMG;
-}
-
 export default function Restaurant() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -108,24 +24,12 @@ export default function Restaurant() {
 
   const loading = loadingRest || loadingMenu;
 
-  // Patch all item images to reliable food photos
-  const patchedMenu = useMemo(() => {
-    const result: Record<string, any[]> = {};
-    for (const [cat, items] of Object.entries(menu as Record<string, any[]>)) {
-      result[cat] = items.map(item => ({
-        ...item,
-        image_url: getReliableImageUrl(item.name),
-      }));
-    }
-    return result;
-  }, [menu]);
-
-  // Filter by search
+  // Use original images from database
   const filteredMenu = useMemo(() => {
-    if (!searchQuery.trim()) return patchedMenu;
+    if (!searchQuery.trim()) return menu as Record<string, any[]>;
     const q = searchQuery.toLowerCase();
     const result: Record<string, any[]> = {};
-    for (const [cat, items] of Object.entries(patchedMenu)) {
+    for (const [cat, items] of Object.entries(menu as Record<string, any[]>)) {
       const filtered = items.filter(
         item =>
           item.name.toLowerCase().includes(q) ||
@@ -134,10 +38,10 @@ export default function Restaurant() {
       if (filtered.length > 0) result[cat] = filtered;
     }
     return result;
-  }, [patchedMenu, searchQuery]);
+  }, [menu, searchQuery]);
 
-  const categories = Object.keys(patchedMenu);
-  const totalItems = Object.values(patchedMenu).reduce((sum, items) => sum + items.length, 0);
+  const categories = Object.keys(menu as Record<string, any[]>);
+  const totalItems = Object.values(menu as Record<string, any[]>).reduce((sum, items) => sum + items.length, 0);
   const filteredCount = Object.values(filteredMenu).reduce((sum, items) => sum + items.length, 0);
 
   if (loading) {
@@ -166,7 +70,6 @@ export default function Restaurant() {
           src={restaurant.image_url}
           alt={restaurant.name}
           className="w-full h-full object-cover"
-          onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_FOOD_IMG; }}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
         <div className="absolute bottom-0 left-0 right-0 p-8">

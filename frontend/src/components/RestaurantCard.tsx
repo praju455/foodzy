@@ -2,25 +2,6 @@ import { useNavigate } from 'react-router-dom';
 import { Star, Clock } from 'lucide-react';
 import { motion } from 'framer-motion';
 
-// Premium restaurant fallback images by cuisine type
-const CUISINE_IMAGES: Record<string, string> = {
-  'fast food': 'https://images.pexels.com/photos/1639557/pexels-photo-1639557.jpeg?auto=compress&w=600&h=400&fit=crop',
-  'italian': 'https://images.pexels.com/photos/2147491/pexels-photo-2147491.jpeg?auto=compress&w=600&h=400&fit=crop',
-  'indian': 'https://images.pexels.com/photos/7625056/pexels-photo-7625056.jpeg?auto=compress&w=600&h=400&fit=crop',
-  'continental': 'https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&w=600&h=400&fit=crop',
-  'cafe': 'https://images.pexels.com/photos/312418/pexels-photo-312418.jpeg?auto=compress&w=600&h=400&fit=crop',
-  'desserts': 'https://images.pexels.com/photos/291528/pexels-photo-291528.jpeg?auto=compress&w=600&h=400&fit=crop',
-  'chinese': 'https://images.pexels.com/photos/955137/pexels-photo-955137.jpeg?auto=compress&w=600&h=400&fit=crop',
-  'bbq': 'https://images.pexels.com/photos/410648/pexels-photo-410648.jpeg?auto=compress&w=600&h=400&fit=crop',
-  'healthy': 'https://images.pexels.com/photos/461198/pexels-photo-461198.jpeg?auto=compress&w=600&h=400&fit=crop',
-};
-
-const DEFAULT_IMG = 'https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&w=600&h=400&fit=crop';
-
-function getFallbackImage(cuisineType: string): string {
-  return CUISINE_IMAGES[cuisineType?.toLowerCase()] || DEFAULT_IMG;
-}
-
 export default function RestaurantCard({ restaurant }: { restaurant: any }) {
   const navigate = useNavigate();
 
@@ -42,12 +23,9 @@ export default function RestaurantCard({ restaurant }: { restaurant: any }) {
         {/* Image */}
         <div className="relative h-48 overflow-hidden">
           <img
-            src={restaurant.image_url || getFallbackImage(restaurant.cuisine_type)}
+            src={restaurant.image_url}
             alt={restaurant.name}
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-            onError={(e) => {
-              (e.target as HTMLImageElement).src = getFallbackImage(restaurant.cuisine_type);
-            }}
           />
 
           {/* Dark gradient at bottom */}

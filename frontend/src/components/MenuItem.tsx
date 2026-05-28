@@ -2,7 +2,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Minus } from 'lucide-react';
 import { useCartStore } from '../store/cartStore';
 
-const DEFAULT_FOOD_IMG = 'https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&w=500&h=500&fit=crop';
+const DEFAULT_FOOD_IMG = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500&h=500&fit=crop';
 
 export default function MenuItem({ item, onAdd }: { item: any; onAdd: (item: any) => void }) {
   const removeFromCart = useCartStore(state => state.removeFromCart);
@@ -61,9 +61,6 @@ export default function MenuItem({ item, onAdd }: { item: any; onAdd: (item: any
             src={item.image_url || DEFAULT_FOOD_IMG}
             alt={item.name}
             className="w-full h-full object-cover"
-            onError={(e) => {
-              (e.target as HTMLImageElement).src = DEFAULT_FOOD_IMG;
-            }}
           />
         </div>
 
