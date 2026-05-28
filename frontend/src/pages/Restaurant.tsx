@@ -115,8 +115,8 @@ export default function Restaurant() {
         </div>
       </div>
 
-      {/* ── Search Bar + Diet Filter ── */}
-      <div className="sticky top-20 z-30 mb-6 space-y-3">
+      {/* ── Search Bar ── */}
+      <div className="mb-6">
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-amber-500" />
           <input
@@ -140,9 +140,12 @@ export default function Restaurant() {
             </button>
           )}
         </div>
+      </div>
 
+      {/* ── Sticky Diet Filter + Category Pills ── */}
+      <div className="sticky top-20 z-30 mb-6 pb-3 -mx-4 px-4" style={{ background: 'var(--bg-primary)' }}>
         {/* Diet Filter Pills */}
-        <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
+        <div className="flex gap-2 overflow-x-auto pb-3" style={{ scrollbarWidth: 'none' }}>
           <button
             onClick={() => setDietFilter('all')}
             className="flex-shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition-all"
