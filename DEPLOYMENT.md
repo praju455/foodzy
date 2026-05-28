@@ -14,32 +14,25 @@ Before starting, ensure you have:
 
 ---
 
-## 🗄️ Part 1: Deploy PostgreSQL Database on Render
+## 🗄️ Part 1: Deploy PostgreSQL Database on Supabase
 
 ### Step 1.1: Create PostgreSQL Database
 
-1. Go to [Render Dashboard](https://dashboard.render.com/)
-2. Click **"New +"** → **"PostgreSQL"**
+1. Go to [Supabase Dashboard](https://supabase.com/dashboard)
+2. Click **"New project"**
 3. Configure the database:
-   - **Name**: `cravebite-db` (or your preferred name)
-   - **Database**: `food_delivery`
-   - **User**: `food_delivery_user` (auto-generated)
+   - **Name**: `cravebite-db`
+   - **Database Password**: Choose a strong password. **Important:** If your password contains special characters (like `@`, `#`, `?`), you will need to URL-encode them later.
    - **Region**: Choose closest to your users
-   - **PostgreSQL Version**: 14 or higher
-   - **Plan**: Free (or paid for production)
-4. Click **"Create Database"**
-5. Wait for database to be provisioned (2-3 minutes)
+4. Wait for database to be provisioned (2-3 minutes)
 
 ### Step 1.2: Get Database Connection Details
 
-After creation, you'll see:
-- **Internal Database URL**: For connecting from Render services
-- **External Database URL**: For connecting from your local machine
-- **PSQL Command**: For direct database access
+1. In Supabase, go to **Settings** → **Database** → **Connection String**
+2. **CRITICAL:** Select the **Session pooler** option (Port 5432). Render does not support IPv6, so you MUST use the IPv4 Session pooler.
+3. Select **URI** type and copy the connection string.
 
-**Copy the External Database URL** - you'll need it for the next step.
-
-Format: `postgresql://user:password@host:port/database`
+Format: `postgresql://user:password@host:5432/postgres`
 
 ### Step 1.3: Load Database Schema and Seed Data
 
@@ -47,15 +40,15 @@ Open your terminal and run:
 
 ```bash
 # Load schema
-psql "YOUR_EXTERNAL_DATABASE_URL" -f backend/db/schema.sql
+psql "YOUR_SUPABASE_CONNECTION_STRING" -f backend/db/schema.sql
 
 # Load seed data
-psql "YOUR_EXTERNAL_DATABASE_URL" -f backend/db/seed.sql
+psql "YOUR_SUPABASE_CONNECTION_STRING" -f backend/db/seed.sql
 ```
 
 **Verify the data loaded:**
 ```bash
-psql "YOUR_EXTERNAL_DATABASE_URL" -c "SELECT COUNT(*) FROM restaurants;"
+psql "YOUR_SUPABASE_CONNECTION_STRING" -c "SELECT COUNT(*) FROM restaurants;"
 ```
 
 You should see `20` restaurants.
@@ -86,7 +79,7 @@ In the **Environment** section, add these variables:
 |-----|-------|
 | `NODE_ENV` | `production` |
 | `PORT` | `10000` (Render default) |
-| `DATABASE_URL` | Your **Internal Database URL** from Step 1.2 |
+| `DATABASE_URL` | Your **Supabase Session pooler connection string** from Step 1.2 |
 | `JWT_SECRET` | Generate a strong random string (32+ characters) |
 | `REFRESH_TOKEN_SECRET` | Generate another strong random string |
 | `JWT_EXPIRES_IN` | `1h` |
@@ -216,7 +209,8 @@ SELECT * FROM orders ORDER BY created_at DESC LIMIT 5;
 **Causes & Fixes:**
 1. **Database not connected**
    - Check `DATABASE_URL` in Render environment variables
-   - Ensure it's the **Internal Database URL**
+   - **CRITICAL:** Ensure you are using the **Session pooler** (IPv4) connection string from Supabase.
+   - Ensure special characters in your password (e.g. `@`, `#`) are **URL-encoded** (e.g., `%40`, `%23`).
    - Verify database has schema and seed data loaded
 
 2. **Missing environment variables**
@@ -351,13 +345,13 @@ Before going live:
 ## 💰 Cost Breakdown
 
 ### Free Tier (Development/Testing)
-- **Render PostgreSQL**: Free (1GB storage, shared CPU)
+- **Supabase PostgreSQL**: Free (500MB storage)
 - **Render Web Service**: Free (512MB RAM, sleeps after 15min)
 - **Vercel**: Free (100GB bandwidth, unlimited deployments)
 - **Total**: $0/month
 
 ### Production Tier (Recommended)
-- **Render PostgreSQL**: $7/month (256MB RAM, 1GB storage)
+- **Supabase PostgreSQL**: $25/month (Pro plan)
 - **Render Web Service**: $7/month (512MB RAM, always on)
 - **Vercel Pro**: $20/month (1TB bandwidth, better performance)
 - **Total**: $34/month

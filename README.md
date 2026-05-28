@@ -12,7 +12,7 @@ The project uses a SQL-first backend with PostgreSQL. There is no ORM; the Expre
 | Backend | Node.js, Express, TypeScript, PostgreSQL `pg`, Zod, Clerk auth |
 | Database | PostgreSQL, PL/pgSQL, views, triggers, stored procedures, SQL migrations |
 | AI support | Grok/xAI Chat Completions, Gemini `generateContent`, local fallback |
-| Deployment | Vercel frontend, Render backend and PostgreSQL |
+| Deployment | Vercel frontend, Render backend, Supabase PostgreSQL |
 
 ## Customer Features
 
@@ -597,18 +597,18 @@ Admin:
 - `GET /api/admin/analytics/advanced`
 - `GET /api/admin/analytics/orders.csv`
 
-## Deployment: Render Backend + PostgreSQL
+## Deployment: Render Backend + Supabase PostgreSQL
 
-### 1. Create PostgreSQL on Render
+### 1. Create PostgreSQL on Supabase
 
-1. Create a Render PostgreSQL database.
-2. Copy the external database URL.
+1. Create a Supabase project.
+2. Go to Database Settings -> Connection String. Select **Session pooler** (IPv4, Port 5432).
 3. Load schema, seed, and migration:
 
 ```bash
-psql "YOUR_RENDER_DATABASE_URL" -f backend/db/schema.sql
-psql "YOUR_RENDER_DATABASE_URL" -f backend/db/seed.sql
-psql "YOUR_RENDER_DATABASE_URL" -f backend/db/feature_migration.sql
+psql "YOUR_SUPABASE_CONNECTION_STRING" -f backend/db/schema.sql
+psql "YOUR_SUPABASE_CONNECTION_STRING" -f backend/db/seed.sql
+psql "YOUR_SUPABASE_CONNECTION_STRING" -f backend/db/feature_migration.sql
 ```
 
 ### 2. Create backend web service
@@ -625,7 +625,7 @@ psql "YOUR_RENDER_DATABASE_URL" -f backend/db/feature_migration.sql
 ```env
 NODE_ENV=production
 PORT=10000
-DATABASE_URL=your_render_postgres_external_database_url
+DATABASE_URL=your_supabase_session_pooler_url
 JWT_SECRET=use-a-long-random-secret
 REFRESH_TOKEN_SECRET=use-another-long-random-secret
 GROK_API_KEY=optional_grok_key
@@ -666,6 +666,7 @@ VITE_API_URL=https://your-render-service.onrender.com/api
 | Chatbot gives fallback replies only | No AI API keys configured | Set `GROK_API_KEY` or `GEMINI_API_KEY` in backend env |
 | Frontend calls localhost in production | Missing Vercel env | Set `VITE_API_URL` to the Render backend URL |
 | Vite port busy | Another frontend server is running | Use the alternate URL Vite prints, such as `5174` |
+| 500 Error connecting to Supabase | IPv6 restriction or special chars in password | Render does not support IPv6. Use the **Session pooler** (IPv4) connection string. Also, URL-encode special chars in your password (e.g., `@` to `%40`). |
 
 ## Why This Is a SQL Project
 
