@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useUser } from '@clerk/clerk-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -64,7 +65,9 @@ function OrderDetailDrawer({
 
   const statusColor = STATUS_COLORS[order.status] ?? '#d97706';
 
-  return (
+  // Render into document.body via a portal so the navbar's stacking context
+  // (z-50 on sticky <nav>) cannot overlap the drawer.
+  return createPortal(
     <>
       {/* Backdrop */}
       <motion.div
@@ -239,7 +242,8 @@ function OrderDetailDrawer({
           </div>
         </div>
       </motion.div>
-    </>
+    </>,
+    document.body
   );
 }
 
