@@ -21,24 +21,43 @@ export default function Restaurant() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [dietFilter, setDietFilter] = useState<'all' | 'veg' | 'non-veg' | 'egg'>('all');
 
   const loading = loadingRest || loadingMenu;
 
   // Use original images from database
   const filteredMenu = useMemo(() => {
-    if (!searchQuery.trim()) return menu as Record<string, any[]>;
+    let result = menu as Record<string, any[]>;
+    
+    // Apply diet filter
+    if (dietFilter !== 'all') {
+      const filtered: Record<string, any[]> = {};
+      for (const [cat, items] of Object.entries(result)) {
+        const filteredItems = items.filter(item => {
+          if (dietFilter === 'veg') return item.is_veg === true;
+          if (dietFilter === 'non-veg') return item.is_veg === false;
+          if (dietFilter === 'egg') return item.name.toLowerCase().includes('egg');
+          return true;
+        });
+        if (filteredItems.length > 0) filtered[cat] = filteredItems;
+      }
+      result = filtered;
+    }
+    
+    // Apply search filter
+    if (!searchQuery.trim()) return result;
     const q = searchQuery.toLowerCase();
-    const result: Record<string, any[]> = {};
-    for (const [cat, items] of Object.entries(menu as Record<string, any[]>)) {
+    const searchFiltered: Record<string, any[]> = {};
+    for (const [cat, items] of Object.entries(result)) {
       const filtered = items.filter(
         item =>
           item.name.toLowerCase().includes(q) ||
           (item.description || '').toLowerCase().includes(q)
       );
-      if (filtered.length > 0) result[cat] = filtered;
+      if (filtered.length > 0) searchFiltered[cat] = filtered;
     }
-    return result;
-  }, [menu, searchQuery]);
+    return searchFiltered;
+  }, [menu, searchQuery, dietFilter]);
 
   const categories = Object.keys(menu as Record<string, any[]>);
   const totalItems = Object.values(menu as Record<string, any[]>).reduce((sum, items) => sum + items.length, 0);
@@ -96,7 +115,7 @@ export default function Restaurant() {
         </div>
       </div>
 
-      {/* ── Search Bar ── */}
+      {/* ── Search Bar + Diet Filter ── */}
       <div className="sticky top-20 z-30 mb-6 space-y-3">
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-amber-500" />
@@ -120,6 +139,60 @@ export default function Restaurant() {
               <X className="w-3.5 h-3.5" style={{ color: 'var(--text-secondary)' }} />
             </button>
           )}
+        </div>
+
+        {/* Diet Filter Pills */}
+        <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
+          <button
+            onClick={() => setDietFilter('all')}
+            className="flex-shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition-all"
+            style={
+              dietFilter === 'all'
+                ? { background: '#d97706', color: '#fff' }
+                : { background: 'var(--card-bg)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)' }
+            }
+          >
+            All
+          </button>
+          <button
+            onClick={() => setDietFilter('veg')}
+            className="flex-shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-1.5"
+            style={
+              dietFilter === 'veg'
+                ? { background: '#16a34a', color: '#fff' }
+                : { background: 'var(--card-bg)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)' }
+            }
+          >
+            <div className="w-3 h-3 border-2 border-current flex items-center justify-center rounded-sm">
+              <div className="w-1.5 h-1.5 rounded-full bg-current" />
+            </div>
+            Veg
+          </button>
+          <button
+            onClick={() => setDietFilter('non-veg')}
+            className="flex-shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-1.5"
+            style={
+              dietFilter === 'non-veg'
+                ? { background: '#dc2626', color: '#fff' }
+                : { background: 'var(--card-bg)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)' }
+            }
+          >
+            <div className="w-3 h-3 border-2 border-current flex items-center justify-center rounded-sm">
+              <div className="w-1.5 h-1.5 rounded-full bg-current" />
+            </div>
+            Non-Veg
+          </button>
+          <button
+            onClick={() => setDietFilter('egg')}
+            className="flex-shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-1.5"
+            style={
+              dietFilter === 'egg'
+                ? { background: '#f59e0b', color: '#fff' }
+                : { background: 'var(--card-bg)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)' }
+            }
+          >
+            🥚 Egg
+          </button>
         </div>
 
         {/* Category Pills */}
