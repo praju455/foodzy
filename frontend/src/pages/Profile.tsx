@@ -68,7 +68,7 @@ function OrderDetailDrawer({
     <>
       {/* Backdrop */}
       <motion.div
-        className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
+        className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -77,7 +77,7 @@ function OrderDetailDrawer({
 
       {/* Drawer panel */}
       <motion.div
-        className="fixed right-0 top-0 bottom-0 z-50 w-full max-w-md flex flex-col overflow-hidden shadow-2xl"
+        className="fixed right-0 top-0 bottom-0 z-[61] w-full max-w-md flex flex-col overflow-hidden shadow-2xl"
         style={{ background: 'var(--bg-secondary)', borderLeft: '1px solid var(--border-color)' }}
         initial={{ x: '100%' }}
         animate={{ x: 0 }}
